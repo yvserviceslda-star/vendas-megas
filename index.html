@@ -81,6 +81,25 @@ footer small{color:#9a9a9a}
 .card h3{margin:0 0 10px;font-size:16px}
 .chartbox{position:relative;height:240px}
 .bulk{margin-bottom:16px}
+dialog{border:0;border-radius:12px;padding:20px;width:calc(100% - 32px);max-width:420px}
+dialog::backdrop{background:#000a}
+dialog select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:var(--radius);margin:8px 0 14px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.cart .meta{color:var(--muted);font-size:14px;margin:4px 0}
+.cart .meta.warn{color:var(--red);font-weight:600}
+.cart h3 small{color:var(--muted);font-weight:400}
+.cart.off{opacity:.55}
+.cart .big{font-size:30px;line-height:1.1;margin-top:8px}
+.cart .big small{font-size:14px;font-style:normal;font-weight:400;color:var(--muted)}
+.bar{height:10px;background:var(--bg);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .4s}
+.dots{display:flex;gap:5px;margin:10px 0 2px}
+.dots b{flex:1;height:10px;max-width:26px;border-radius:3px;background:var(--line)}
+.dots b.on{background:var(--ink)}
+.mov{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.mov .x{background:none;border:0;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:6px}
+.formcart{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
 .sec{font-size:19px;margin:24px 0 8px;display:flex;align-items:baseline;gap:8px;border-left:5px solid var(--red);padding-left:10px}
 .sec small{color:var(--muted);font-size:14px;font-weight:400;font-style:normal}
 .bulk .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:10px}
@@ -130,6 +149,7 @@ td input.wide{width:100%;min-width:110px}
       <button role="tab" data-tab="dash" aria-selected="true">Painel</button>
       <button role="tab" data-tab="pend" aria-selected="false">Por enviar</button>
       <button role="tab" data-tab="done" aria-selected="false">Histórico</button>
+      <button role="tab" data-tab="cart" aria-selected="false">Cartões</button>
       <button role="tab" data-tab="pkg" aria-selected="false">Pacotes</button>
     </nav>
     <div id="view"></div>
@@ -141,6 +161,8 @@ td input.wide{width:100%;min-width:110px}
   <small>© 2026 YV.services. Todos os direitos reservados.</small>
 </footer>
 
+<dialog id="dlg"></dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 // ====== CONFIGURAÇÃO: cole aqui os dados do seu projeto Supabase (Project Settings > API) ======
@@ -150,7 +172,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
-let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', charts = {};
+let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], charts = {};
 const CATS = ['Diária','2 dias','Semanal','Mensal','Diamante','Saldo'];
 const SEM_TXUNA = ['Semanal','Mensal','Diamante'];
 const CORES = ['#c8141c','#111','#8a8a8a','#e0787d','#5a0a0e','#bdbdbd'];
@@ -211,14 +233,18 @@ async function refresh(){
   if (tab === 'pend' || tab === 'done' || curSig() !== lastSig) render();
 }
 async function carregarHist(){
-  const [h, c] = await Promise.all([
+  const [h, c, ca, cm] = await Promise.all([
     sb.from('pedidos').select('*').neq('estado', 'pendente').order('criado_em', {ascending:false}).limit(1000),
-    sb.from('config').select('*').eq('chave', 'custo_10gb')
+    sb.from('config').select('*').eq('chave', 'custo_10gb'),
+    sb.from('cartoes').select('*'),
+    sb.from('cartao_mov').select('*').order('criado_em').limit(5000)
   ]);
   if (!h.error) { hist = h.data; pedidos = [...pend, ...hist]; }
   if (!c.error && c.data?.length) cfgGb = c.data[0].valor;
+  if (!ca.error) cartoes = ca.data;
+  if (!cm.error) cartMov = cm.data;
 }
-function curSig(){ return tab === 'pkg' ? JSON.stringify(pacotes) : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+function curSig(){ return tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
 
 function stats(){
   const pend = pedidos.filter(o => o.estado === 'pendente');
@@ -233,10 +259,18 @@ function stats(){
 async function tratar(id, estado){
   const o = pedidos.find(x => x.id === id); if (!o) return;
   if (estado === 'cancelado' && !confirm(`Cancelar o pedido de ${o.numero_cliente}?`)) return;
+  const pk = pacotes.find(x => x.id === o.pacote_id);
+  const mb = pk && pk.megas && !pk.saldo_gasto ? Number(pk.megas) : 0;
+  const cartao = estado === 'enviado' ? await escolherCartao(o, mb) : null;
+  if (cartao === undefined) return;
   const { data, error } = await sb.from('pedidos')
     .update({ estado, tratado_por: nome(user.email), tratado_em: new Date().toISOString() })
     .eq('id', id).eq('estado', 'pendente').select();
   if (error) return alert('Erro: ' + error.message);
+  if (data.length && cartao) {
+    const m = await sb.from('cartao_mov').insert({ cartao_id: cartao, tipo: 'envio', megas: mb, pedido_id: id, por: nome(user.email) });
+    if (m.error) alert('Marcado como enviado, mas não foi possível registar no cartão: ' + m.error.message);
+  }
   if (!data.length) alert('Este pedido já foi tratado por outra pessoa.');
   else await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: estado === 'enviado' ? 'Enviado' : 'Cancelado', detalhe: `${o.pacote_nome || ''} para ${o.numero_cliente}` });
   await carregarHist(); refresh();
@@ -253,6 +287,7 @@ function render(){
   const v = $('#view');
   Object.values(charts).forEach(c => c.destroy()); charts = {}; lastSig = curSig();
   if (tab === 'dash') return renderPainel(v);
+  if (tab === 'cart') return renderCartoes(v);
   if (tab === 'pkg') return renderPkg(v);
   const lista = tab === 'pend' ? pend : hist.slice(0, 100);
   if (!lista.length){
@@ -277,6 +312,105 @@ function render(){
   v.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => tratar(b.dataset.ok, 'enviado'));
   v.querySelectorAll('[data-no]').forEach(b => b.onclick = () => tratar(b.dataset.no, 'cancelado'));
   v.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); b.style.opacity = .4; setTimeout(() => b.style.opacity = 1, 300); });
+}
+
+const gbTxt = mb => Number(mb) >= 1024 ? Number((mb / 1024).toFixed(2)) + ' GB' : Math.round(mb) + ' MB';
+
+// Estado de cada cartão: megas restantes e o ciclo atual (desde o último carregamento)
+function cartoesEstado(){
+  return cartoes.map(c => {
+    const movs = cartMov.filter(m => m.cartao_id === c.id);
+    let saldo = 0, cic = { rec: 0, uso: 0, transf: 0 };
+    movs.forEach(m => {
+      const mb = Number(m.megas);
+      if (m.tipo === 'carga') { cic = { rec: saldo + mb, uso: 0, transf: 0 }; saldo += mb; }
+      else { saldo -= mb; cic.uso += mb; cic.transf++; }
+    });
+    return { ...c, restante: saldo, rec: cic.rec, uso: cic.uso, transf: cic.transf, movs };
+  });
+}
+
+function escolherCartao(o, mb){
+  const lista = cartoesEstado().filter(c => c.ativo);
+  if (!lista.length || !mb) return Promise.resolve(null);
+  const eu = nome(user.email);
+  lista.sort((a, b) => (b.associado === eu) - (a.associado === eu));
+  const opc = c => {
+    const ok = c.transf < c.limite_transf && c.restante >= mb;
+    return `<option value="${c.id}" ${ok ? '' : 'disabled'}>${esc(c.nome)}${c.associado ? ' · ' + esc(c.associado) : ''}: restam ${gbTxt(c.restante)}, ${c.transf}/${c.limite_transf} transf.${ok ? '' : ' (indisponível)'}</option>`;
+  };
+  return new Promise(res => {
+    const d = $('#dlg');
+    d.innerHTML = `<h3 style="margin:0 0 4px">Qual cartão usou?</h3>
+      <p class="hint" style="margin:0">${esc(o.numero_cliente)} · ${esc(o.pacote_nome)} (${gbTxt(mb)})</p>
+      <select id="dSel" aria-label="Cartão">${lista.map(opc).join('')}</select>
+      <div class="row2"><button class="btn ok" id="dOk">Confirmar</button><button class="btn ghost" id="dSkip">Sem cartão</button><button class="btn ghost" id="dNo">Cancelar</button></div>`;
+    $('#dOk').onclick = () => { const v = $('#dSel').value; if (!v) return; d.close(); res(v); };
+    $('#dSkip').onclick = () => { d.close(); res(null); };
+    $('#dNo').onclick = () => { d.close(); res(undefined); };
+    d.oncancel = () => res(undefined);
+    d.showModal();
+  });
+}
+
+function renderCartoes(v){
+  const eu = nome(user.email);
+  const lista = cartoesEstado().sort((a, b) => (b.associado === eu) - (a.associado === eu) || a.nome.localeCompare(b.nome));
+  v.innerHTML = `<div class="grid">${lista.map(c => {
+    const pct = c.rec ? Math.min(100, Math.round(c.uso / c.rec * 100)) : 0;
+    const cheio = c.transf >= c.limite_transf;
+    return `<article class="card cart ${c.ativo ? '' : 'off'}" data-id="${c.id}">
+      <h3>${esc(c.nome)} ${c.numero ? `<small>${esc(c.numero)}</small>` : ''}</h3>
+      <div class="meta">${c.associado ? 'Associado: ' + esc(c.associado) : 'Sem associado'}${c.ativo ? '' : ' · inativo'}</div>
+      <div class="big num">${gbTxt(c.restante)} <small>restantes</small></div>
+      <div class="bar" role="img" aria-label="${pct}% usado"><i style="width:${pct}%"></i></div>
+      <div class="meta">Recebeu ${gbTxt(c.rec)} · usou ${gbTxt(c.uso)}</div>
+      <div class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<b class="${i < c.transf ? 'on' : ''}"></b>`).join('')}</div>
+      <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências${cheio ? ' · limite atingido' : ''}</div>
+      <div class="row2"><button class="btn small" data-carga>Carregar megas</button><button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
+      <details><summary>Histórico</summary>${c.movs.slice(-8).reverse().map(m => `<div class="mov"><span>${m.tipo === 'carga' ? '+' : '−'} ${gbTxt(m.megas)} · ${quando(m.criado_em)} · ${esc(m.por || '')}</span><button class="x" data-del="${m.id}" aria-label="Apagar movimento">✕</button></div>`).join('') || '<p class="hint">Sem movimentos.</p>'}</details>
+    </article>`;
+  }).join('') || '<div class="empty">Ainda não há cartões. Crie o primeiro aqui em baixo.</div>'}</div>
+  <h2 class="sec">Novo cartão</h2>
+  <div class="formcart">
+    <div><label for="cNome">Nome</label><input id="cNome" placeholder="Cartão 1"></div>
+    <div><label for="cNum">Número do cartão</label><input id="cNum" placeholder="84..."></div>
+    <div><label for="cAssoc">Associado</label><input id="cAssoc" value="${esc(eu)}" autocapitalize="none"></div>
+    <div><label for="cLim">Transferências</label><input id="cLim" type="number" min="1" value="10"></div>
+    <button class="btn" id="addCart">Adicionar</button>
+  </div>
+  <p class="hint">Quando o cartão receber megas, clique em "Carregar megas" e a contagem de transferências recomeça. Ao clicar em "Enviado" num pedido de megas (diárias e de 2 dias), o site pergunta qual cartão usou, desconta os megas e conta uma transferência. O nome do associado é o seu nome de utilizador.</p>`;
+  const recarregar = async () => { await carregarHist(); render(); };
+  v.querySelectorAll('article.cart').forEach(el => {
+    const c = lista.find(x => x.id === el.dataset.id);
+    el.querySelector('[data-carga]').onclick = async () => {
+      const gb = parseFloat(String(prompt('Quantos GB recebeu neste cartão? (ex: 10)') || '').replace(',', '.'));
+      if (!(gb > 0)) return;
+      const { error } = await sb.from('cartao_mov').insert({ cartao_id: c.id, tipo: 'carga', megas: Math.round(gb * 1024), por: nome(user.email) });
+      if (error) return alert('Erro: ' + error.message);
+      await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Megas no cartão', detalhe: `${c.nome} +${gb}GB` });
+      recarregar();
+    };
+    el.querySelector('[data-edit]').onclick = async () => {
+      const n = prompt('Nome do cartão:', c.nome); if (n === null) return;
+      const a = prompt('Associado (nome de utilizador):', c.associado || ''); if (a === null) return;
+      const l = prompt('Transferências permitidas por carregamento:', c.limite_transf); if (l === null) return;
+      const { error } = await sb.from('cartoes').update({ nome: n.trim() || c.nome, associado: a.trim() || null, limite_transf: parseInt(l) || c.limite_transf }).eq('id', c.id);
+      if (error) return alert('Erro: ' + error.message);
+      recarregar();
+    };
+    el.querySelector('[data-toggle]').onclick = async () => { await sb.from('cartoes').update({ ativo: !c.ativo }).eq('id', c.id); recarregar(); };
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Apagar este movimento? Os totais do cartão são recalculados.')) return;
+      await sb.from('cartao_mov').delete().eq('id', b.dataset.del); recarregar();
+    });
+  });
+  $('#addCart').onclick = async () => {
+    const n = $('#cNome').value.trim(); if (!n) return alert('Escreva o nome do cartão.');
+    const { error } = await sb.from('cartoes').insert({ nome: n, numero: $('#cNum').value.trim() || null, associado: $('#cAssoc').value.trim().toLowerCase() || null, limite_transf: parseInt($('#cLim').value) || 10 });
+    if (error) return alert('Erro: ' + error.message);
+    recarregar();
+  };
 }
 
 function inicioPeriodo(){
