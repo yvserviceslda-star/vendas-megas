@@ -81,6 +81,8 @@ footer small{color:#9a9a9a}
 .card h3{margin:0 0 10px;font-size:16px}
 .chartbox{position:relative;height:240px}
 .bulk{margin-bottom:16px}
+.sec{font-size:19px;margin:24px 0 8px;display:flex;align-items:baseline;gap:8px;border-left:5px solid var(--red);padding-left:10px}
+.sec small{color:var(--muted);font-size:14px;font-weight:400;font-style:normal}
 .bulk .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:10px}
 .bulk label{margin:0;flex:1;min-width:160px}
 .bulk select{padding:12px;border:1.5px solid var(--line);border-radius:var(--radius);background:#fff}
@@ -148,7 +150,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
-let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, charts = {};
+let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', charts = {};
 const CATS = ['Diária','2 dias','Semanal','Mensal','Diamante','Saldo'];
 const SEM_TXUNA = ['Semanal','Mensal','Diamante'];
 const CORES = ['#c8141c','#111','#8a8a8a','#e0787d','#5a0a0e','#bdbdbd'];
@@ -345,18 +347,22 @@ function renderPkg(v){
     <div class="row"><button class="btn small" id="bSaldoBtn">Recalcular custos pelo saldo</button></div>
     <p class="hint">Para os pacotes com "Saldo gasto" preenchido (semanais, mensais e Diamante): o custo passa a ser o que paga pelo saldo da operadora, segundo a tabela do tipo Saldo. Quando o preço do saldo mudar, atualize-o no tipo Saldo e clique aqui.</p>
   </div>
-  <div class="scroll"><table>
-    <tr><th>Pacote</th><th>Tipo</th><th>Código</th><th>Preço (MT)</th><th>Custo (MT)</th><th>Saldo gasto</th><th>Ativo</th><th></th></tr>
-    ${[...pacotes].sort((a,b) => CATS.indexOf(a.categoria) - CATS.indexOf(b.categoria) || a.preco - b.preco).map(p => `<tr data-id="${p.id}">
+  <div class="chips">${['', ...CATS].map(c => `<button class="chip" data-pkgcat="${c}" aria-pressed="${pkgCat === c}">${c || 'Todos'}</button>`).join('')}</div>
+  ${CATS.filter(c => !pkgCat || c === pkgCat).map(c => {
+    const lista = pacotes.filter(p => (p.categoria || 'Diária') === c).sort((a, b) => a.preco - b.preco);
+    if (!lista.length) return '';
+    return `<h2 class="sec">${c} <small>${lista.length} pacotes</small></h2><div class="scroll"><table>
+    <tr><th>Pacote</th><th>Código</th><th>Preço (MT)</th><th>Custo (MT)</th><th>Saldo gasto</th><th>Ativo</th><th></th></tr>
+    ${lista.map(p => `<tr data-id="${p.id}">
       <td><input class="wide" value="${esc(p.nome)}" data-f="nome"></td>
-      <td>${esc(p.categoria)}</td>
       <td>${esc(p.codigo)}</td>
       <td><input type="number" min="0" value="${p.preco}" data-f="preco"></td>
       <td><input type="number" min="0" value="${p.custo}" data-f="custo"></td>
       <td><input type="number" min="0" value="${p.saldo_gasto ?? ''}" data-f="saldo_gasto" placeholder="—"></td>
       <td><input type="checkbox" style="width:auto" ${p.ativo ? 'checked' : ''} data-f="ativo"></td>
       <td><button class="btn small" data-save>Guardar</button></td></tr>`).join('')}
-  </table></div>
+  </table></div>`;
+  }).join('')}
   <h2 style="margin:22px 0 0;font-size:20px">Novo pacote</h2>
   <div class="addpkg">
     <div><label for="nNome">Nome</label><input id="nNome" placeholder="10GB"></div>
@@ -378,6 +384,7 @@ function renderPkg(v){
     await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Preço de 10GB', detalhe: dez + ' MT' });
     cfgGb = String(dez); refresh();
   };
+  v.querySelectorAll('[data-pkgcat]').forEach(b => b.onclick = () => { pkgCat = b.dataset.pkgcat; render(); });
   $('#bSaldoBtn').onclick = async () => {
     const tabela = pacotes.filter(p => p.categoria === 'Saldo' && Number(p.custo) > 0).sort((a, b) => a.preco - b.preco);
     const lista = pacotes.filter(p => p.saldo_gasto);
