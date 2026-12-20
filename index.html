@@ -81,6 +81,8 @@ footer small{color:#9a9a9a}
 .card h3{margin:0 0 10px;font-size:16px}
 .chartbox{position:relative;height:240px}
 .bulk{margin-bottom:16px}
+.luc{font-weight:600;white-space:nowrap}
+.luc.neg{color:var(--red)}
 dialog{border:0;border-radius:12px;padding:20px;width:calc(100% - 32px);max-width:420px}
 dialog::backdrop{background:#000a}
 dialog select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:var(--radius);margin:8px 0 14px}
@@ -479,22 +481,32 @@ function renderPkg(v){
       <button class="btn small" id="bPctBtn">Aplicar</button>
     </div>
     <div class="row"><button class="btn small" id="bSaldoBtn">Recalcular custos pelo saldo</button></div>
-    <p class="hint">Para os pacotes com "Saldo gasto" preenchido (semanais, mensais e Diamante): o custo passa a ser o que paga pelo saldo da operadora, segundo a tabela do tipo Saldo. Quando o preço do saldo mudar, atualize-o no tipo Saldo e clique aqui.</p>
+    <p class="hint">Para os pacotes com "Saldo necessário" preenchido (semanais, mensais e Diamante): o custo passa a ser o que paga pelo saldo da operadora, segundo a tabela do tipo Saldo. Quando o preço do saldo mudar, atualize-o no tipo Saldo e clique aqui.</p>
   </div>
   <div class="chips">${['', ...CATS].map(c => `<button class="chip" data-pkgcat="${c}" aria-pressed="${pkgCat === c}">${c || 'Todos'}</button>`).join('')}</div>
   ${CATS.filter(c => !pkgCat || c === pkgCat).map(c => {
     const lista = pacotes.filter(p => (p.categoria || 'Diária') === c).sort((a, b) => a.preco - b.preco);
     if (!lista.length) return '';
-    return `<h2 class="sec">${c} <small>${lista.length} pacotes</small></h2><div class="scroll"><table>
-    <tr><th>Pacote</th><th>Código</th><th>Preço (MT)</th><th>Custo (MT)</th><th>Saldo gasto</th><th>Ativo</th><th></th></tr>
-    ${lista.map(p => `<tr data-id="${p.id}">
+    const cs = SEM_TXUNA.includes(c);
+    const cab = cs
+      ? '<th>Preço de venda</th><th>Custo na operadora</th><th>Saldo necessário</th><th>Custo do saldo</th><th>Lucro</th>'
+      : '<th>Preço de venda</th><th>Custo</th><th>Lucro</th>';
+    const lin = p => {
+      const luc = Number(p.preco) - Number(p.custo);
+      return `<tr data-id="${p.id}">
       <td><input class="wide" value="${esc(p.nome)}" data-f="nome"></td>
       <td>${esc(p.codigo)}</td>
       <td><input type="number" min="0" value="${p.preco}" data-f="preco"></td>
-      <td><input type="number" min="0" value="${p.custo}" data-f="custo"></td>
-      <td><input type="number" min="0" value="${p.saldo_gasto ?? ''}" data-f="saldo_gasto" placeholder="—"></td>
+      ${cs ? `<td><input type="number" min="0" value="${p.custo_operadora ?? ''}" data-f="custo_operadora" placeholder="—"></td>
+      <td><input type="number" min="0" value="${p.saldo_gasto ?? ''}" data-f="saldo_gasto" placeholder="—"></td>` : ''}
+      <td><input type="number" min="0" step="0.01" value="${p.custo}" data-f="custo"></td>
+      <td class="luc ${luc < 0 ? 'neg' : ''}">${mt(luc)}</td>
       <td><input type="checkbox" style="width:auto" ${p.ativo ? 'checked' : ''} data-f="ativo"></td>
-      <td><button class="btn small" data-save>Guardar</button></td></tr>`).join('')}
+      <td><button class="btn small" data-save>Guardar</button></td></tr>`;
+    };
+    return `<h2 class="sec">${c} <small>${lista.length} pacotes</small></h2><div class="scroll"><table>
+    <tr><th>Pacote</th><th>Código</th>${cab}<th>Ativo</th><th></th></tr>
+    ${lista.map(lin).join('')}
   </table></div>`;
   }).join('')}
   <h2 style="margin:22px 0 0;font-size:20px">Novo pacote</h2>
@@ -504,7 +516,8 @@ function renderPkg(v){
     <div><label for="nCod">Código no grupo</label><input id="nCod" placeholder="10gb"></div>
     <div><label for="nPreco">Preço (MT)</label><input id="nPreco" type="number" min="0"></div>
     <div><label for="nCusto">Custo (MT)</label><input id="nCusto" type="number" min="0"></div>
-    <div><label for="nSaldo">Saldo gasto (MT)</label><input id="nSaldo" type="number" min="0" placeholder="opcional"></div>
+    <div><label for="nOper">Custo na operadora (MT)</label><input id="nOper" type="number" min="0" placeholder="opcional"></div>
+    <div><label for="nSaldo">Saldo necessário (MT)</label><input id="nSaldo" type="number" min="0" placeholder="opcional"></div>
     <button class="btn" id="addPkg">Adicionar</button>
   </div>
   <p class="hint">O código é o que o cliente escreve no grupo, em minúsculas e sem espaços (por exemplo 5gb). O bot usa-o para reconhecer o pacote.</p>`;
@@ -518,12 +531,16 @@ function renderPkg(v){
     await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Preço de 10GB', detalhe: dez + ' MT' });
     cfgGb = String(dez); refresh();
   };
+  v.querySelectorAll('tr[data-id]').forEach(tr => tr.querySelectorAll('[data-f=preco],[data-f=custo]').forEach(i => i.oninput = () => {
+    const l = +tr.querySelector('[data-f=preco]').value - +tr.querySelector('[data-f=custo]').value, c = tr.querySelector('.luc');
+    c.textContent = mt(l); c.classList.toggle('neg', l < 0);
+  }));
   v.querySelectorAll('[data-pkgcat]').forEach(b => b.onclick = () => { pkgCat = b.dataset.pkgcat; render(); });
   $('#bSaldoBtn').onclick = async () => {
     const tabela = pacotes.filter(p => p.categoria === 'Saldo' && Number(p.custo) > 0).sort((a, b) => a.preco - b.preco);
     const lista = pacotes.filter(p => p.saldo_gasto);
     if (!tabela.length) return alert('Não há custos na tabela de Saldo.');
-    if (!lista.length) return alert('Nenhum pacote tem "Saldo gasto" preenchido.');
+    if (!lista.length) return alert('Nenhum pacote tem "Saldo necessário" preenchido.');
     if (!confirm(`Recalcular o custo de ${lista.length} pacotes pelo preço a que compra o saldo?`)) return;
     const taxa = x => { const r = [...tabela].reverse().find(t => t.preco <= x) || tabela[0]; return Number(r.custo) / Number(r.preco); };
     const rs = await Promise.all(lista.map(p => sb.from('pacotes').update({ custo: Math.round(Number(p.saldo_gasto) * taxa(Number(p.saldo_gasto)) * 100) / 100 }).eq('id', p.id)));
@@ -543,7 +560,9 @@ function renderPkg(v){
   };
   v.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
     const tr = b.closest('tr'), g = f => tr.querySelector(`[data-f=${f}]`);
-    const { error } = await sb.from('pacotes').update({ nome: g('nome').value.trim(), preco: +g('preco').value, custo: +g('custo').value, saldo_gasto: g('saldo_gasto').value === '' ? null : +g('saldo_gasto').value, ativo: g('ativo').checked }).eq('id', tr.dataset.id);
+    const campos = { nome: g('nome').value.trim(), preco: +g('preco').value, custo: +g('custo').value, ativo: g('ativo').checked };
+    ['saldo_gasto', 'custo_operadora'].forEach(f => { const el = g(f); if (el) campos[f] = el.value === '' ? null : +el.value; });
+    const { error } = await sb.from('pacotes').update(campos).eq('id', tr.dataset.id);
     if (error) return alert('Erro: ' + error.message);
     await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Pacote alterado', detalhe: g('nome').value });
     b.textContent = 'Guardado'; setTimeout(() => b.textContent = 'Guardar', 1200); refresh();
@@ -551,7 +570,7 @@ function renderPkg(v){
   $('#addPkg').onclick = async () => {
     const nome = $('#nNome').value.trim(), codigo = $('#nCod').value.trim().toLowerCase().replace(/\s+/g, '');
     if (!nome || !codigo || $('#nPreco').value === '') return alert('Preencha o nome, o código e o preço.');
-    const { error } = await sb.from('pacotes').insert({ nome, codigo, categoria: $('#nCat').value, saldo_gasto: $('#nSaldo').value === '' ? null : +$('#nSaldo').value, preco: +$('#nPreco').value, custo: +($('#nCusto').value || 0) });
+    const { error } = await sb.from('pacotes').insert({ nome, codigo, categoria: $('#nCat').value, saldo_gasto: $('#nSaldo').value === '' ? null : +$('#nSaldo').value, custo_operadora: $('#nOper').value === '' ? null : +$('#nOper').value, preco: +$('#nPreco').value, custo: +($('#nCusto').value || 0) });
     if (error) return alert(error.code === '23505' ? 'Já existe um pacote com esse código.' : 'Erro: ' + error.message);
     await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Pacote criado', detalhe: nome });
     refresh().then(render);
