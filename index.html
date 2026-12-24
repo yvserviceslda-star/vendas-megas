@@ -34,6 +34,7 @@ input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:var(-
 .btn{border:0;border-radius:var(--radius);padding:12px 18px;font-weight:600;background:var(--ink);color:#fff}
 .btn.full{width:100%;margin-top:20px}
 .btn.ok{background:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn.small{padding:8px 12px;font-size:14px}
 .err{color:var(--red);min-height:1.4em;margin-top:10px}
@@ -151,6 +152,7 @@ td input.wide{width:100%;min-width:110px}
       <button role="tab" data-tab="dash" aria-selected="true">Painel</button>
       <button role="tab" data-tab="pend" aria-selected="false">Por enviar</button>
       <button role="tab" data-tab="done" aria-selected="false">Histórico</button>
+      <button role="tab" data-tab="cli" aria-selected="false">Clientes</button>
       <button role="tab" data-tab="cart" aria-selected="false">Cartões</button>
       <button role="tab" data-tab="pkg" aria-selected="false">Pacotes</button>
     </nav>
@@ -174,7 +176,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
-let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], charts = {};
+let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], cartaoAtivo = '', cfg = {}, cliQ = '', charts = {};
 const CATS = ['Diária','2 dias','Semanal','Mensal','Diamante','Saldo'];
 const SEM_TXUNA = ['Semanal','Mensal','Diamante'];
 const CORES = ['#c8141c','#111','#8a8a8a','#e0787d','#5a0a0e','#bdbdbd'];
@@ -237,12 +239,16 @@ async function refresh(){
 async function carregarHist(){
   const [h, c, ca, cm] = await Promise.all([
     sb.from('pedidos').select('*').neq('estado', 'pendente').order('criado_em', {ascending:false}).limit(1000),
-    sb.from('config').select('*').eq('chave', 'custo_10gb'),
+    sb.from('config').select('*'),
     sb.from('cartoes').select('*'),
     sb.from('cartao_mov').select('*').order('criado_em').limit(5000)
   ]);
   if (!h.error) { hist = h.data; pedidos = [...pend, ...hist]; }
-  if (!c.error && c.data?.length) cfgGb = c.data[0].valor;
+  if (!c.error) {
+    cfg = Object.fromEntries(c.data.map(x => [x.chave, x.valor]));
+    cfgGb = cfg.custo_10gb || '';
+    cartaoAtivo = cfg['cartao_ativo_' + nome(user?.email)] || '';
+  }
   if (!ca.error) cartoes = ca.data;
   if (!cm.error) cartMov = cm.data;
 }
@@ -289,6 +295,7 @@ function render(){
   const v = $('#view');
   Object.values(charts).forEach(c => c.destroy()); charts = {}; lastSig = curSig();
   if (tab === 'dash') return renderPainel(v);
+  if (tab === 'cli') return renderClientes(v);
   if (tab === 'cart') return renderCartoes(v);
   if (tab === 'pkg') return renderPkg(v);
   const lista = tab === 'pend' ? pend : hist.slice(0, 100);
@@ -298,15 +305,18 @@ function render(){
   }
   v.innerHTML = lista.map(o => {
     const pend = o.estado === 'pendente';
+    const falta = pend && (!o.numero_cliente || (!o.pacote_id && o.opcoes?.length));
     return `<article class="order ${o.estado === 'enviado' ? 'done' : o.estado === 'cancelado' ? 'cancel' : ''}">
       <div>
-        <button class="num" data-copy="${esc(o.numero_cliente)}" title="Copiar número">${esc(o.numero_cliente)}</button>
+        <button class="num" data-copy="${esc(o.numero_cliente || '')}" title="Copiar número">${esc(o.numero_cliente || 'Falta o número')}</button>
         <div class="meta"><b>${esc(o.pacote_nome || 'Pacote não identificado')}</b>${o.categoria ? ' (' + esc(o.categoria) + ')' : ''} · ${mt(o.preco)} · ${pend ? atras(o.criado_em) : quando(o.tratado_em || o.criado_em)}</div>
+        ${o.pagamento_ref ? `<div class="meta">${esc(o.pagamento_metodo || '')} · ${mt(o.pagamento_valor)} · ref. <b>${esc(o.pagamento_ref)}</b> · ${esc(o.pagamento_data || '')}</div>` : ''}
+        ${pend && o.alerta ? `<div class="warn">${esc(o.alerta)}</div>` : ''}
         ${pend && SEM_TXUNA.includes(o.categoria) ? '<div class="warn">Confirme que o cliente não tem Txuna Crédito.</div>' : ''}
         ${pend ? '' : `<div class="meta"><span class="tag ${o.estado === 'cancelado' ? 'bad' : ''}">${o.estado === 'enviado' ? 'Enviado' : 'Cancelado'}</span> por ${esc(o.tratado_por || '—')}</div>`}
       </div>
       ${pend ? `<div class="actions">
-        <button class="btn ok" data-ok="${o.id}">Enviado</button>
+        <button class="btn ok" data-ok="${o.id}" ${falta ? 'disabled title="Faltam dados do cliente"' : ''}>Enviado</button>
         <button class="btn ghost small" data-no="${o.id}">Cancelar</button></div>` : ''}
       ${o.mensagem_original ? `<div class="msg">${esc(o.mensagem_original)}</div>` : ''}
     </article>`;
@@ -335,6 +345,9 @@ function cartoesEstado(){
 function escolherCartao(o, mb){
   const lista = cartoesEstado().filter(c => c.ativo);
   if (!lista.length || !mb) return Promise.resolve(null);
+  const at = lista.find(c => c.id === cartaoAtivo);
+  if (at && at.transf < at.limite_transf && at.restante >= mb) return Promise.resolve(at.id);
+  const nota = at ? `<p class="warn" style="margin:8px 0 0">O cartão ${esc(at.nome)} ${at.transf >= at.limite_transf ? 'chegou ao limite de transferências' : 'não tem megas suficientes'}. Escolha o próximo.</p>` : '';
   const eu = nome(user.email);
   lista.sort((a, b) => (b.associado === eu) - (a.associado === eu));
   const opc = c => {
@@ -343,16 +356,39 @@ function escolherCartao(o, mb){
   };
   return new Promise(res => {
     const d = $('#dlg');
-    d.innerHTML = `<h3 style="margin:0 0 4px">Qual cartão usou?</h3>
+    d.innerHTML = `<h3 style="margin:0 0 4px">Qual cartão vai usar?</h3>${nota}
       <p class="hint" style="margin:0">${esc(o.numero_cliente)} · ${esc(o.pacote_nome)} (${gbTxt(mb)})</p>
       <select id="dSel" aria-label="Cartão">${lista.map(opc).join('')}</select>
       <div class="row2"><button class="btn ok" id="dOk">Confirmar</button><button class="btn ghost" id="dSkip">Sem cartão</button><button class="btn ghost" id="dNo">Cancelar</button></div>`;
-    $('#dOk').onclick = () => { const v = $('#dSel').value; if (!v) return; d.close(); res(v); };
+    $('#dOk').onclick = () => { const v = $('#dSel').value; if (!v) return; usarCartao(v); d.close(); res(v); };
     $('#dSkip').onclick = () => { d.close(); res(null); };
     $('#dNo').onclick = () => { d.close(); res(undefined); };
     d.oncancel = () => res(undefined);
     d.showModal();
   });
+}
+
+async function usarCartao(id){
+  cartaoAtivo = id;
+  await sb.from('config').upsert({ chave: 'cartao_ativo_' + nome(user.email), valor: id });
+}
+
+function renderClientes(v){
+  v.innerHTML = `<input id="cliQ" type="search" placeholder="Pesquisar pelo número do cliente" aria-label="Pesquisar cliente" value="${esc(cliQ)}"><div id="cliList" style="margin-top:12px"></div>`;
+  const pintar = () => {
+    const m = {};
+    pedidos.filter(o => o.numero_cliente && o.estado !== 'cancelado').forEach(o => { (m[o.numero_cliente] = m[o.numero_cliente] || []).push(o); });
+    const lista = Object.entries(m).filter(([n]) => n.includes(cliQ.trim())).map(([n, os]) => {
+      os.sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em));
+      const env = os.filter(o => o.estado === 'enviado');
+      return { n, os, env: env.length, total: env.reduce((a, o) => a + Number(o.preco || 0), 0) };
+    }).sort((a, b) => new Date(b.os[0].criado_em) - new Date(a.os[0].criado_em));
+    $('#cliList').innerHTML = lista.slice(0, 60).map(c => `<details class="card" style="margin-bottom:8px"><summary><b class="num" style="font-size:20px">${esc(c.n)}</b> · ${c.env} compras · ${mt(c.total)} · última ${atras(c.os[0].criado_em)}</summary>
+      ${c.os.map(o => `<div class="mov"><span>${quando(o.criado_em)} · ${esc(o.pacote_nome || '?')} · ${mt(o.preco)}</span><span>${o.estado === 'enviado' ? 'enviado' : 'à espera'}</span></div>`).join('')}</details>`).join('')
+      || '<div class="empty">Nenhum cliente encontrado.</div>';
+  };
+  $('#cliQ').oninput = e => { cliQ = e.target.value; pintar(); };
+  pintar();
 }
 
 function renderCartoes(v){
@@ -362,14 +398,14 @@ function renderCartoes(v){
     const pct = c.rec ? Math.min(100, Math.round(c.uso / c.rec * 100)) : 0;
     const cheio = c.transf >= c.limite_transf;
     return `<article class="card cart ${c.ativo ? '' : 'off'}" data-id="${c.id}">
-      <h3>${esc(c.nome)} ${c.numero ? `<small>${esc(c.numero)}</small>` : ''}</h3>
+      <h3>${esc(c.nome)} ${c.numero ? `<small>${esc(c.numero)}</small>` : ''} ${c.id === cartaoAtivo ? '<span class="tag">Ativo</span>' : ''}</h3>
       <div class="meta">${c.associado ? 'Associado: ' + esc(c.associado) : 'Sem associado'}${c.ativo ? '' : ' · inativo'}</div>
       <div class="big num">${gbTxt(c.restante)} <small>restantes</small></div>
       <div class="bar" role="img" aria-label="${pct}% usado"><i style="width:${pct}%"></i></div>
       <div class="meta">Recebeu ${gbTxt(c.rec)} · usou ${gbTxt(c.uso)}</div>
       <div class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<b class="${i < c.transf ? 'on' : ''}"></b>`).join('')}</div>
       <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências${cheio ? ' · limite atingido' : ''}</div>
-      <div class="row2"><button class="btn small" data-carga>Carregar megas</button><button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
+      <div class="row2"><button class="btn small" data-carga>Carregar megas</button>${c.ativo && c.id !== cartaoAtivo ? '<button class="btn small ghost" data-usar>Usar este</button>' : ''}<button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
       <details><summary>Histórico</summary>${c.movs.slice(-8).reverse().map(m => `<div class="mov"><span>${m.tipo === 'carga' ? '+' : '−'} ${gbTxt(m.megas)} · ${quando(m.criado_em)} · ${esc(m.por || '')}</span><button class="x" data-del="${m.id}" aria-label="Apagar movimento">✕</button></div>`).join('') || '<p class="hint">Sem movimentos.</p>'}</details>
     </article>`;
   }).join('') || '<div class="empty">Ainda não há cartões. Crie o primeiro aqui em baixo.</div>'}</div>
@@ -402,6 +438,7 @@ function renderCartoes(v){
       recarregar();
     };
     el.querySelector('[data-toggle]').onclick = async () => { await sb.from('cartoes').update({ ativo: !c.ativo }).eq('id', c.id); recarregar(); };
+    el.querySelector('[data-usar]')?.addEventListener('click', async () => { await usarCartao(c.id); render(); });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       if (!confirm('Apagar este movimento? Os totais do cartão são recalculados.')) return;
       await sb.from('cartao_mov').delete().eq('id', b.dataset.del); recarregar();
