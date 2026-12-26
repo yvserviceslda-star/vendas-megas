@@ -197,6 +197,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
   </header>
   <main>
     <p class="warn hidden" id="falhas" role="alert"></p>
+    <p class="warn hidden" id="botOff" role="alert"></p>
     <div class="card hidden" id="expira" role="alert" style="border-color:var(--red);margin-bottom:12px"><div id="expiraTxt"></div><button class="btn small hidden" id="ativarAviso" style="margin-top:8px">Ativar notificações</button></div>
     <div class="stats">
       <div class="stat wait"><div class="num" id="stPend">0</div><small>por enviar</small></div>
@@ -300,7 +301,7 @@ async function refresh(){
   if (p.error || k.error) return avisar('Sem ligação à base de dados: os dados podem estar desatualizados. ' + (p.error || k.error).message);
   if ($('#falhas').textContent.startsWith('Sem ligação')) avisar('');
   pend = p.data; pacotes = k.data; pedidos = [...pend, ...hist];
-  stats(); verExpiracao();
+  stats(); verExpiracao(); verAdminEBot();
   const nb = document.querySelector('[data-tab=pend]');
   if (nb) nb.textContent = 'Por enviar' + (pend.length ? ` (${pend.length})` : '');
   const aEscrever = $('#view').contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
@@ -499,6 +500,7 @@ function renderClientes(v){
 }
 
 function renderCartoes(v){
+  setTimeout(() => { if (tab !== 'cart' || $('#meuNum')) return; v.insertAdjacentHTML('afterbegin', '<button class="btn small ghost" id="meuNum" style="margin-bottom:12px">O meu WhatsApp para avisos</button>'); $('#meuNum').onclick = meuNumero; });
   const eu = nome(user.email);
   const lista = cartoesEstado().filter(meu).sort((a, b) => a.nome.localeCompare(b.nome));
   v.innerHTML = `<div class="grid">${lista.map(c => {
@@ -648,6 +650,28 @@ function relatorio(env, ini){
   return `<div class="card wide"><h3>Relatório por membro</h3><div class="scroll"><table><tr><th>Membro</th><th>Envios</th><th>Vendas</th><th>Lucro</th><th>Megas enviados</th><th>Desperdiçados</th></tr>
     ${Object.entries(m).sort((a, b) => b[1].v - a[1].v).map(([nm, x]) => `<tr><td>${esc(nm)}</td><td>${x.n}</td><td>${mt(x.v)}</td><td>${mt(x.l)}</td><td>${gbTxt(x.mb)}</td><td>${gbTxt(x.perdido)}</td></tr>`).join('')}</table></div>
     <p class="hint">Desperdiçados no período: <b>${gbTxt(perdido)}</b>${custo}. O filtro por tipo não altera os desperdiçados.</p></div>`;
+}
+
+// Só os ADM veem Pacotes e Definições (a base de dados também bloqueia). O bot dá sinal de vida cada minuto.
+let adm = true;
+async function verAdminEBot(){
+  const [a, b] = await Promise.all([sb.from('administradores').select('nome'), sb.from('config').select('valor').eq('chave', 'bot_vivo')]);
+  if (!a.error) adm = !a.data.length || a.data.some(x => x.nome.toLowerCase() === nome(user.email).toLowerCase());
+  document.querySelectorAll('#side [data-tab=pkg], #side [data-tab=defs]').forEach(x => x.classList.toggle('hidden', !adm));
+  if (!adm && (tab === 'pkg' || tab === 'defs')) $('#side [data-tab=dash]').click();
+  if (b.error) return;
+  const visto = b.data[0]?.valor, parado = visto && Date.now() - new Date(visto) > 3 * 60000;
+  $('#botOff').classList.toggle('hidden', !parado);
+  if (parado) $('#botOff').textContent = `⚠ Bot desligado ou sem internet. Último sinal: ${quando(visto)}.`;
+}
+
+async function meuNumero(){
+  const k = 'tel_' + nome(user.email).toLowerCase();
+  const r = await sb.from('config').select('valor').eq('chave', k); if (falhou(r)) return;
+  const t = prompt('O seu número de WhatsApp (ex.: 84xxxxxxx):', r.data[0]?.valor || ''); if (t === null) return;
+  const n = t.replace(/\D/g, '').replace(/^258/, '');
+  if (!/^8[2-7]\d{7}$/.test(n)) return alert('Número inválido.');
+  if (!falhou(await sb.from('config').upsert({ chave: k, valor: n }))) alert('Guardado. Agora envie "oi" em privado ao número do bot.');
 }
 
 function renderPainel(v){
