@@ -247,6 +247,19 @@ dialog .msgs{height:40vh}
 .inicio .festa{border-color:#ffb703}.festa progress{width:100%;height:14px;accent-color:#ffb703}
 #jArea{position:relative;height:170px;display:flex;align-items:center;justify-content:center}
 #jAlvo{position:absolute;font-size:30px;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(135deg,#ffb703,#d7171f);cursor:pointer;touch-action:manipulation}
+.inicio{background:none!important;max-width:860px;margin:0 auto;padding:0}
+.inicio .megas,.inicio .festa{border-color:var(--line)}.megas .total{color:var(--ink);font-size:40px}.inicio h3{margin-top:0}
+.inicio h2{margin-bottom:0}.inicio .relogio{font-size:44px}
+.grelha{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.festa progress{accent-color:var(--red)}
+#folha{display:none}
+@media print{
+ body>*:not(#folha){display:none!important}
+ html,body{background:#fff!important;color:#000!important;height:auto}
+ #folha{display:block!important;padding:0;font-size:12px}#folha h1,#folha h2{color:#000;margin:14px 0 6px}
+ #folha table{width:100%;border-collapse:collapse}#folha th,#folha td{border:1px solid #999;padding:4px 6px;text-align:left;color:#000}
+ @page{margin:14mm}
+}
 </style>
 </head>
 <body>
@@ -912,9 +925,10 @@ function renderRel(v){
   const meses = {}; todos.forEach(o => { const m = meses[mesDe(o.tratado_em)] ||= [0, 0]; m[0] += Number(o.preco || 0); m[1] += Number(o.preco || 0) - Number(o.custo || 0); });
   const meta = Number(cfg.meta_mensal || 0), pct = meta ? Math.round(receita / meta * 100) : 0;
   const tile = (n, t) => `<div class="tile"><b>${n}</b><span>${t}</span></div>`;
-  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rCsv">Exportar para Excel</button></div>
+  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rPdf">Relatório PDF</button><button class="btn small ghost" id="rCsv">Excel</button></div>
     <div class="hojeRow">${tile(mt(receita), 'receita')}${tile(mt(gasto), 'outras despesas')}${tile(mt(lucro), 'lucro líquido')}
       ${tile((receita ? Math.round(lucro / receita * 100) : 0) + '%', 'margem')}${tile(nums.length, `clientes · ${nums.length - recorrentes} novos, ${recorrentes} recorrentes`)}${tile(gbTxt(soma(env, megasDe)), 'megas vendidos')}</div>
+    <div class="card" style="margin-bottom:14px"><h3>Ranking de vendas</h3><table><tr><th>Lugar</th><th>Membro</th><th>Envios</th><th>Vendas</th></tr>${ranking(mesRel).map(([q, x], i) => `<tr><td>${i + 1}</td><td>${esc(q)}</td><td>${x.n}</td><td>${mt(x.v)}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Meta mensal</h3>${meta && mesRel ? `<p>${mt(receita)} de ${mt(meta)} (${pct}%)</p><progress max="100" value="${Math.min(pct, 100)}" style="width:100%;accent-color:var(--red)"></progress>` : ''}<button class="btn small ghost" id="rMeta">Definir meta</button></div>
     <div class="card" style="margin-top:14px"><h3>Clientes mais frequentes</h3>${Object.entries(cli).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => `<div class="mov"><span>${esc(cfg['cliente_nome_' + n] || n)}</span><span>${q} compras</span></div>`).join('') || '<p class="hint">Sem vendas neste período.</p>'}</div>
     <div class="card" style="margin-top:14px"><h3>Despesas</h3><p class="hint">Só outras despesas (internet, transporte…). O custo dos megas já está descontado.</p>
@@ -927,6 +941,17 @@ function renderRel(v){
   $('#rDesp').onclick = () => { const n = prompt('Descrição da despesa:'); if (!n) return; const q = Number((prompt('Valor (MT):') || '').replace(',', '.'));
     if (q > 0) gravar('despesa_' + Date.now(), JSON.stringify({ nome: n, valor: q, data: new Date().toLocaleDateString('sv-SE') })); else alert('Valor inválido.'); };
   v.querySelectorAll('[data-x]').forEach(b => b.onclick = () => confirm('Apagar esta despesa?') && gravar(b.dataset.x, ''));
+  $('#rPdf').onclick = () => {
+    const tab = (cab, linhas) => `<table><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.map(l => `<tr>${l.map(c => `<td>${esc(String(c ?? ''))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cab.length}">Sem registos</td></tr>`}</table>`;
+    const pk = {}; env.forEach(o => { const x = pk[o.pacote_nome || '?'] ||= [0, 0]; x[0]++; x[1] += Number(o.preco || 0); });
+    $('#folha')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `<div id="folha"><h1>YV.services · Relatório financeiro</h1><p>Período: ${mesRel || 'todo o histórico'} · emitido em ${new Date().toLocaleString('pt-PT')}</p>
+      <h2>Resumo</h2>${tab(['Indicador', 'Valor'], [['Receita', mt(receita)], ['Custo dos megas', mt(custo)], ['Outras despesas', mt(gasto)], ['Lucro líquido', mt(lucro)], ['Margem', (receita ? Math.round(lucro / receita * 100) : 0) + '%'], ['Vendas', env.length], ['Megas vendidos', gbTxt(soma(env, megasDe))]])}
+      <h2>Ranking de vendas</h2>${tab(['Lugar', 'Membro', 'Envios', 'Vendas'], ranking(mesRel).map(([q, x], i) => [i + 1, q, x.n, mt(x.v)]))}
+      <h2>Vendas por pacote</h2>${tab(['Pacote', 'Quantidade', 'Total'], Object.entries(pk).sort((a, b) => b[1][1] - a[1][1]).map(([n, x]) => [n, x[0], mt(x[1])]))}
+      <h2>Despesas</h2>${tab(['Data', 'Descrição', 'Valor'], desp.map(d => [d.data, d.nome, mt(d.valor)]))}</div>`);
+    window.print();
+  };
   $('#rCsv').onclick = () => {
     const cel = x => `"${String(x ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
     const linhas = [['Data', 'Número', 'Pacote', 'Preço', 'Custo', 'Membro'], ...env.map(o => [quando(o.tratado_em), o.numero_cliente, o.pacote_nome, o.preco, o.custo, o.tratado_por])];
@@ -1194,8 +1219,8 @@ function renderInicio(v){
     <div class="relogio" id="iHora"></div><div class="dia" id="iDia"></div>
     <p class="ola">Bem-vindo à equipa da YV.Services. Bom trabalho!</p>
     <div class="duas"><button class="tile" id="iPend"></button><button class="tile" id="iChat"></button></div>
-    <div id="iEquipa"></div><div id="iPodio"></div>
-    <div class="card jogo"><h3>⚡ Apanha o mega</h3><p class="hint" id="jInfo"></p><div id="jArea"><button id="jAlvo" class="hidden" aria-label="Apanhar">📶</button><button class="btn" id="jIr">Jogar 15 segundos</button></div></div>
+    <div class="grelha"><div id="iEquipa"></div><div id="iRank"></div></div><div id="iPodio"></div>
+    <details class="card jogo"><summary>Pausa: jogo “Apanha o mega”</summary><p class="hint" id="jInfo"></p><div id="jArea"><button id="jAlvo" class="hidden" aria-label="Apanhar">📶</button><button class="btn" id="jIr">Jogar 15 segundos</button></div></details>
     <div class="opcoes"><button class="btn small ghost" id="iTema"></button><button class="btn small ghost" id="iSom"></button><button class="btn small ghost hidden" id="iApp">📲 Instalar no telemóvel</button></div>
   </section>`;
   $('#iPend').onclick = () => ir('pend'); $('#iChat').onclick = () => ir('chat');
@@ -1208,15 +1233,22 @@ function renderInicio(v){
   relogio(); inicioNumeros(); jogo();
 }
 // Megas da equipa (só ADM) e pódio do dia
+function ranking(mes){
+  const m = {};
+  pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && (!mes || mesDe(o.tratado_em) === mes)).forEach(o => {
+    const x = m[nome(o.tratado_por || '—')] ||= { n: 0, v: 0 }; x.n++; x.v += Number(o.preco || 0); });
+  return Object.entries(m).sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n);
+}
 function extrasInicio(){
   if (!$('#iPodio')) return;
+  const mes = mesDe(new Date()), r = ranking(mes);
+  $('#iRank').innerHTML = `<div class="card"><h3>Ranking de ${new Date().toLocaleDateString('pt-PT', { month: 'long' })}</h3>
+    ${r.map(([q, x], i) => `<div class="mov"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(q)}</span><span>${mt(x.v)} · ${x.n} envios</span></div>`).join('') || '<p class="hint">Ainda não há vendas este mês.</p>'}</div>`;
   const h = hojeIni(), conta = {};
   pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= h).forEach(o => { const q = nome(o.tratado_por || '—'); conta[q] = (conta[q] || 0) + 1; });
   const top = Object.entries(conta).sort((a, b) => b[1] - a[1]), feitos = top.reduce((a, x) => a + x[1], 0), meta = 20;
-  $('#iPodio').innerHTML = `<div class="card festa"><h3>🏆 Missão do dia: ${meta} envios</h3>
-    <progress max="${meta}" value="${Math.min(feitos, meta)}"></progress><p>${feitos >= meta ? '🎉 Missão cumprida, equipa!' : `Faltam ${meta - feitos}. Vamos! 💪`}</p>
-    ${top.slice(0, 3).map(([q, n], i) => `<div class="mov"><span>${['🥇', '🥈', '🥉'][i]} ${esc(q)}</span><span>${n}</span></div>`).join('')}</div>`;
-  if (!adm) { $('#iEquipa').innerHTML = ''; return; }
+  $('#iPodio').innerHTML = `<div class="card festa"><h3>Missão do dia: ${meta} envios</h3>
+    <progress max="${meta}" value="${Math.min(feitos, meta)}"></progress><p>${feitos >= meta ? '🎉 Missão cumprida, equipa!' : `Faltam ${meta - feitos}. Vamos! 💪`}</p></div>`;
   const m = {};
   cartoesEstado().filter(c => c.ativo).forEach(c => { const x = m[c.associado || 'sem dono'] ||= { mb: 0, fim: 0 }; x.mb += c.restante; if (c.fim && (!x.fim || c.fim < x.fim)) x.fim = c.fim; });
   const total = Object.values(m).reduce((a, x) => a + x.mb, 0);
