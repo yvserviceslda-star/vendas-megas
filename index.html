@@ -170,6 +170,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=cart]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 5h20v4H2zM2 11h20v8H2z"/%3E%3C/svg%3E')}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filtros input{flex:1;min-width:180px}.filtros select{padding:12px;border:1.5px solid var(--line);border-radius:var(--radius)}
 </style>
 </head>
 <body>
@@ -196,6 +197,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
   </header>
   <main>
     <p class="warn hidden" id="falhas" role="alert"></p>
+    <div class="card hidden" id="expira" role="alert" style="border-color:var(--red);margin-bottom:12px"><div id="expiraTxt"></div><button class="btn small hidden" id="ativarAviso" style="margin-top:8px">Ativar notificações</button></div>
     <div class="stats">
       <div class="stat wait"><div class="num" id="stPend">0</div><small>por enviar</small></div>
       <div class="stat"><div class="num" id="stHoje">0</div><small>enviados hoje</small></div>
@@ -222,9 +224,12 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
-let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], cartaoAtivo = '', cfg = {}, cliQ = '', charts = {};
+let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], cartaoAtivo = '', cfg = {}, cliQ = '', q = '', est = '', charts = {};
 // Textos usados pelo bot quando ainda não escolheu outros (iguais aos do ficheiro definicoes.js)
 const PADRAO = {"bot_msg_recibo":"📥 *COMPROVATIVO RECEBIDO* {cliente}\n━━━━━━━━━━━━━━\n💰 Valor: *{valor} MT* ({metodo})\n📦 Pacote: *{pacote}*\n📲 Número: *{numero}*\n━━━━━━━━━━━━━━\n⏳ Aguarde a confirmação do ADM.\n💙 *YV.Services*","bot_msg_envio":"✅ *COMPRA CONFIRMADA* {cliente}\n━━━━━━━━━━━━━━\n📦 Pacote: *{pacote}*\n📲 Enviado para: *{numero}*\n🏆 Nesta contagem já comprou: *{total}*\n━━━━━━━━━━━━━━\n🙏 Obrigado por comprar na\n💙 *YV.Services*\n_Conectividade fácil, rápida e acessível._","bot_msg_fora":"🌙 Estamos fora do horário de atendimento ({abre} - {fecha}). O seu pedido será tratado quando abrirmos.","bot_hora_abre":"","bot_hora_fecha":"","bot_adm_numeros":""};
+const VALIDADE = 24 * 3600000;
+const prazo = c => { if (c.expirado) return 'Megas expirados. Carregue de novo.'; if (!c.fim) return '';
+  const m = Math.floor((c.fim - Date.now()) / 60000); return `Expira em ${Math.floor(m / 60)} h ${m % 60} min`; };
 const MANUAL = 'Registado no site';
 const CATS = ['Diária','2 dias','Semanal','Mensal','Diamante','Saldo'];
 const SEM_TXUNA = ['Semanal','Mensal','Diamante'];
@@ -295,11 +300,11 @@ async function refresh(){
   if (p.error || k.error) return avisar('Sem ligação à base de dados: os dados podem estar desatualizados. ' + (p.error || k.error).message);
   if ($('#falhas').textContent.startsWith('Sem ligação')) avisar('');
   pend = p.data; pacotes = k.data; pedidos = [...pend, ...hist];
-  stats();
+  stats(); verExpiracao();
   const nb = document.querySelector('[data-tab=pend]');
   if (nb) nb.textContent = 'Por enviar' + (pend.length ? ` (${pend.length})` : '');
   const aEscrever = $('#view').contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
-  if (!aEscrever && (tab === 'pend' || tab === 'done' || curSig() !== lastSig)) render();
+  if (!aEscrever && !$('#view details[open]') && (tab === 'pend' || tab === 'done' || curSig() !== lastSig)) render();
 }
 async function carregarHist(){
   const [h, c, ca, cm] = await Promise.all([
@@ -320,7 +325,7 @@ async function carregarHist(){
   if (e) avisar('Não foi possível carregar alguns dados: ' + e.message);
   else if ($('#falhas').textContent.startsWith('Não foi')) avisar('');
 }
-function curSig(){ return tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+function curSig(){ return tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
 
 function stats(){
   const pend = pedidos.filter(o => o.estado === 'pendente');
@@ -370,12 +375,20 @@ function render(){
   if (tab === 'cart') return renderCartoes(v);
   if (tab === 'pkg') return renderPkg(v);
   if (tab === 'defs') return renderDefs(v);
-  const lista = tab === 'pend' ? pend : hist.slice(0, 100);
+  if (!$('#lista')) {
+    v.innerHTML = `<div class="filtros"><input id="q" type="search" inputmode="tel" placeholder="Pesquisar por número" aria-label="Pesquisar por número" value="${esc(q)}">
+      <select id="est" aria-label="Estado"><option value="">Todos os estados</option><option value="enviado">Enviados</option><option value="cancelado">Cancelados</option></select></div><div id="lista"></div>`;
+    $('#q').oninput = e => { q = e.target.value.trim(); render(); };
+    $('#est').value = est; $('#est').onchange = e => { est = e.target.value; render(); };
+  }
+  $('#est').classList.toggle('hidden', tab === 'pend');
+  const L = $('#lista');
+  const lista = (tab === 'pend' ? pend : hist.filter(o => !est || o.estado === est)).filter(o => !q || String(o.numero_cliente || '').includes(q)).slice(0, 100);
   if (!lista.length){
-    v.innerHTML = `<div class="empty">${tab === 'pend' ? 'Nenhum pedido à espera. Quando alguém pedir no grupo, aparece aqui.' : 'Ainda não há pedidos tratados.'}</div>`;
+    L.innerHTML = `<div class="empty">${q || (est && tab === 'done') ? 'Nenhum pedido encontrado.' : tab === 'pend' ? 'Nenhum pedido à espera. Quando alguém pedir no grupo, aparece aqui.' : 'Ainda não há pedidos tratados.'}</div>`;
     return;
   }
-  v.innerHTML = lista.map(o => {
+  L.innerHTML = lista.map(o => {
     const pend = o.estado === 'pendente';
     const falta = pend && (!o.numero_cliente || (!o.pacote_id && o.opcoes?.length));
     return `<article class="order ${o.estado === 'enviado' ? 'done' : o.estado === 'cancelado' ? 'cancel' : ''}">
@@ -412,13 +425,18 @@ const gbTxt = mb => Number(mb) >= 1024 ? Number((mb / 1024).toFixed(2)) + ' GB' 
 function cartoesEstado(){
   return cartoes.map(c => {
     const movs = cartMov.filter(m => m.cartao_id === c.id);
-    let saldo = 0, cic = { rec: 0, uso: 0, transf: 0 };
-    movs.forEach(m => {
-      const mb = Number(m.megas);
-      if (m.tipo === 'carga') { cic = { rec: saldo + mb, uso: 0, transf: 0 }; saldo += mb; }
-      else { saldo -= mb; cic.uso += mb; cic.transf++; }
+    let lotes = [], cic = { rec: 0, uso: 0, transf: 0 };
+    const validos = t => lotes.filter(l => l.fim > t && l.mb > 0);
+    const soma = t => validos(t).reduce((a, l) => a + l.mb, 0);
+    [...movs].sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em)).forEach(m => {
+      let mb = Number(m.megas); const t = +new Date(m.criado_em);
+      if (m.tipo === 'carga') { cic = { rec: soma(t) + mb, uso: 0, transf: 0 }; lotes.push({ mb, fim: t + VALIDADE }); return; }
+      cic.uso += mb; cic.transf++;
+      validos(t).forEach(l => { const x = Math.min(l.mb, mb); l.mb -= x; mb -= x; });
     });
-    return { ...c, restante: saldo, rec: cic.rec, uso: cic.uso, transf: cic.transf, movs };
+    const agora = Date.now(), vivos = validos(agora);
+    return { ...c, restante: soma(agora), fim: vivos.length ? Math.min(...vivos.map(l => l.fim)) : 0,
+      expirado: lotes.length > 0 && lotes.every(l => l.fim <= agora), rec: cic.rec, uso: cic.uso, transf: cic.transf, movs };
   });
 }
 
@@ -480,6 +498,7 @@ function renderCartoes(v){
       <div class="meta">${c.associado ? 'Associado: ' + esc(c.associado) : 'Sem associado'}${c.ativo ? '' : ' · inativo'}</div>
       <div class="big num">${gbTxt(c.restante)} <small>restantes</small></div>
       <div class="bar" role="img" aria-label="${pct}% usado"><i style="width:${pct}%"></i></div>
+      <div class="meta${c.expirado || (c.fim && c.fim - Date.now() < 3 * 3600000) ? ' warn' : ''}">${prazo(c)}</div>
       <div class="meta">Recebeu ${gbTxt(c.rec)} · usou ${gbTxt(c.uso)}</div>
       <div class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<b class="${i < c.transf ? 'on' : ''}"></b>`).join('')}</div>
       <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências${cheio ? ' · limite atingido' : ''}</div>
@@ -501,7 +520,10 @@ function renderCartoes(v){
     el.querySelector('[data-carga]').onclick = async () => {
       const gb = parseFloat(String(prompt('Quantos GB recebeu neste cartão? (ex: 10)') || '').replace(',', '.'));
       if (!(gb > 0)) return;
-      const { error } = await sb.from('cartao_mov').insert({ cartao_id: c.id, tipo: 'carga', megas: Math.round(gb * 1024), por: nome(user.email) });
+      const h = prompt('Há quantas horas os recebeu? (0 = agora)', '0'); if (h === null) return;
+      const horas = Number(h.replace(',', '.'));
+      if (!(horas >= 0 && horas < 24)) return alert('Escreva um número de horas entre 0 e 23.');
+      const { error } = await sb.from('cartao_mov').insert({ criado_em: new Date(Date.now() - horas * 3600000).toISOString(), cartao_id: c.id, tipo: 'carga', megas: Math.round(gb * 1024), por: nome(user.email) });
       if (error) return alert('Erro: ' + error.message);
       await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Megas no cartão', detalhe: `${c.nome} +${gb}GB` });
       recarregar();
@@ -569,6 +591,33 @@ function inicioPeriodo(){
   if (per === '7') d.setDate(d.getDate() - 6); else if (per === '30') d.setDate(d.getDate() - 29); else if (per === 'tudo') return new Date(0);
   return d;
 }
+function resumoHoje(){
+  const h = hojeIni(), o = new Date(h); o.setDate(o.getDate() - 1);
+  const entre = (a, b) => pedidos.filter(x => x.estado === 'enviado' && x.tratado_em && new Date(x.tratado_em) >= a && (!b || new Date(x.tratado_em) < b));
+  const soma = l => l.reduce((a, x) => a + Number(x.preco || 0), 0);
+  const hoje = entre(h), ontem = soma(entre(o, h)), total = soma(hoje);
+  const mb = hoje.reduce((a, x) => a + Number(pacotes.find(p => p.id === x.pacote_id)?.megas || 0), 0);
+  const dif = ontem ? Math.round((total - ontem) / ontem * 100) : null;
+  return `<p class="hint" style="margin:0 0 14px">Hoje: <b>${gbTxt(mb)}</b> enviados · vendas ${mt(total)}, ontem ${mt(ontem)}${dif === null ? '' : ` (${dif >= 0 ? '+' : ''}${dif}%)`}</p>`;
+}
+
+// Avisa 3 horas antes de os megas do próprio cartão expirarem
+const AVISO = 3 * 3600000, avisados = new Set();
+function verExpiracao(){
+  if (!user) return;
+  const perto = cartoesEstado().filter(c => c.ativo && meu(c) && c.fim && c.restante > 0 && c.fim > Date.now() && c.fim - Date.now() <= AVISO);
+  const texto = c => `${c.nome}: ${gbTxt(c.restante)} por usar. ${prazo(c)}.`;
+  $('#expira').classList.toggle('hidden', !perto.length);
+  $('#expiraTxt').textContent = perto.map(texto).join(' ');
+  $('#ativarAviso').classList.toggle('hidden', !('Notification' in window) || Notification.permission !== 'default');
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  perto.forEach(c => {
+    const k = c.id + ':' + c.fim; if (avisados.has(k)) return;
+    try { new Notification('Megas quase a expirar', { body: texto(c) }); avisados.add(k); } catch (e) { /* alguns telemóveis não permitem */ }
+  });
+}
+$('#ativarAviso').onclick = async () => { await Notification.requestPermission(); verExpiracao(); };
+
 function renderPainel(v){
   const ini = inicioPeriodo();
   const base = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= ini);
@@ -585,10 +634,13 @@ function renderPainel(v){
     <div class="kpi"><div class="num">${env.length}</div><small>pedidos enviados</small></div>
     <div class="kpi"><div class="num">${mt(env.length ? Math.round(rec / env.length) : 0)}</div><small>média por pedido</small></div>
   </div>
+  ${resumoHoje()}
   <div class="grid">
     <div class="card wide"><h3>Vendas e lucro</h3><div class="chartbox"><canvas id="cVendas"></canvas></div></div>
     <div class="card"><h3>Vendas por tipo (toque para filtrar)</h3><div class="chartbox"><canvas id="cTipo"></canvas></div></div>
     <div class="card"><h3>Pacotes mais vendidos</h3><div class="chartbox"><canvas id="cTop"></canvas></div></div>
+    <div class="card wide"><h3>Últimos pedidos</h3>${[...pedidos].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 5)
+      .map(o => `<div class="mov"><span>${quando(o.criado_em)} · ${esc(o.numero_cliente || 'sem número')} · ${esc(o.pacote_nome || '?')}</span><span>${esc(o.estado)}</span></div>`).join('') || '<p class="hint">Ainda não há pedidos.</p>'}</div>
   </div>`;
   v.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { per = b.dataset.per; render(); });
   v.querySelector('[data-limpar]')?.addEventListener('click', () => { catF = null; render(); });
