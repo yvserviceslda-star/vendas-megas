@@ -436,7 +436,8 @@ function cartoesEstado(){
     });
     const agora = Date.now(), vivos = validos(agora);
     return { ...c, restante: soma(agora), fim: vivos.length ? Math.min(...vivos.map(l => l.fim)) : 0,
-      expirado: lotes.length > 0 && lotes.every(l => l.fim <= agora), rec: cic.rec, uso: cic.uso, transf: cic.transf, movs };
+      expirado: lotes.length > 0 && lotes.every(l => l.fim <= agora), rec: cic.rec, uso: cic.uso, transf: cic.transf, movs,
+      perdidos: lotes.filter(l => l.fim <= agora && l.mb > 0) };
   });
 }
 
@@ -470,18 +471,28 @@ async function usarCartao(id){
 }
 
 function renderClientes(v){
-  v.innerHTML = `<input id="cliQ" type="search" placeholder="Pesquisar pelo número do cliente" aria-label="Pesquisar cliente" value="${esc(cliQ)}"><div id="cliList" style="margin-top:12px"></div>`;
+  v.innerHTML = `<input id="cliQ" type="search" placeholder="Pesquisar por nome ou número" aria-label="Pesquisar cliente" value="${esc(cliQ)}"><div id="cliList" style="margin-top:12px"></div>`;
+  const nomeCli = n => cfg['cliente_nome_' + n] || '';
   const pintar = () => {
-    const m = {};
-    pedidos.filter(o => o.numero_cliente && o.estado !== 'cancelado').forEach(o => { (m[o.numero_cliente] = m[o.numero_cliente] || []).push(o); });
-    const lista = Object.entries(m).filter(([n]) => n.includes(cliQ.trim())).map(([n, os]) => {
+    const m = {}, mes = Date.now() - 30 * 86400000, termo = cliQ.trim().toLowerCase();
+    pedidos.filter(o => o.numero_cliente && o.estado !== 'cancelado').forEach(o => { (m[o.numero_cliente] ||= []).push(o); });
+    const lista = Object.entries(m).filter(([n]) => n.includes(termo) || nomeCli(n).toLowerCase().includes(termo)).map(([n, os]) => {
       os.sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em));
-      const env = os.filter(o => o.estado === 'enviado');
-      return { n, os, env: env.length, total: env.reduce((a, o) => a + Number(o.preco || 0), 0) };
+      const env = os.filter(o => o.estado === 'enviado'), conta = {};
+      env.forEach(o => { const k = o.pacote_nome || '?'; conta[k] = (conta[k] || 0) + 1; });
+      return { n, os, env: env.length, total: env.reduce((a, o) => a + Number(o.preco || 0), 0), mb: env.reduce((a, o) => a + megasDe(o), 0),
+        fav: Object.entries(conta).sort((a, b) => b[1] - a[1])[0]?.[0] || '—', freq: env.filter(o => new Date(o.criado_em) >= mes).length >= 5 };
     }).sort((a, b) => new Date(b.os[0].criado_em) - new Date(a.os[0].criado_em));
-    $('#cliList').innerHTML = lista.slice(0, 60).map(c => `<details class="card" style="margin-bottom:8px"><summary><b class="num" style="font-size:20px">${esc(c.n)}</b> · ${c.env} compras · ${mt(c.total)} · última ${atras(c.os[0].criado_em)}</summary>
-      ${c.os.map(o => `<div class="mov"><span>${quando(o.criado_em)} · ${esc(o.pacote_nome || '?')} · ${mt(o.preco)}</span><span>${o.estado === 'enviado' ? 'enviado' : 'à espera'}</span></div>`).join('')}</details>`).join('')
+    $('#cliList').innerHTML = lista.slice(0, 60).map(c => `<details class="card" style="margin-bottom:8px"><summary><b class="num" style="font-size:22px">${esc(c.n)}</b> ${esc(nomeCli(c.n))} ${c.freq ? '<span class="tag">Frequente</span>' : ''} · ${c.env} compras · ${mt(c.total)}</summary>
+      <p class="hint">Total de megas: <b>${gbTxt(c.mb)}</b> · pacote preferido: ${esc(c.fav)} · última compra ${atras(c.os[0].criado_em)}</p>
+      <button class="btn small ghost" data-nome="${esc(c.n)}">${nomeCli(c.n) ? 'Mudar nome' : 'Dar um nome'}</button>
+      ${c.os.slice(0, 20).map(o => `<div class="mov"><span>${quando(o.criado_em)} · ${esc(o.pacote_nome || '?')} · ${mt(o.preco)}</span><span>${o.estado === 'enviado' ? 'enviado' : 'à espera'}</span></div>`).join('')}</details>`).join('')
       || '<div class="empty">Nenhum cliente encontrado.</div>';
+    $('#cliList').querySelectorAll('[data-nome]').forEach(b => b.onclick = async () => {
+      const n = b.dataset.nome, t = prompt('Nome do cliente:', nomeCli(n)); if (t === null) return;
+      if (falhou(await sb.from('config').upsert({ chave: 'cliente_nome_' + n, valor: t.trim() }))) return;
+      cfg['cliente_nome_' + n] = t.trim(); pintar();
+    });
   };
   $('#cliQ').oninput = e => { cliQ = e.target.value; pintar(); };
   pintar();
@@ -618,6 +629,27 @@ function verExpiracao(){
 }
 $('#ativarAviso').onclick = async () => { await Notification.requestPermission(); verExpiracao(); };
 
+// Megas de um pedido: coluna "megas" do pacote ou, se vazia, o nome (como o bot faz)
+function megasDe(o){
+  const p = pacotes.find(x => x.id === o.pacote_id);
+  if (Number(p?.megas) > 0) return Number(p.megas);
+  const m = String(p?.nome || o.pacote_nome || '').match(/([\d.,]+)\s*(GB|MB)/i);
+  return m ? parseFloat(m[1].replace(',', '.')) * (m[2].toUpperCase() === 'GB' ? 1024 : 1) : 0;
+}
+
+// Relatório por membro e megas que expiraram sem uso, no período escolhido
+function relatorio(env, ini){
+  const m = {};
+  const linha = n => m[n || '—'] ||= { n: 0, v: 0, l: 0, mb: 0, perdido: 0 };
+  env.forEach(o => { const x = linha(String(o.tratado_por || '').toLowerCase()); x.n++; x.v += Number(o.preco || 0); x.l += Number(o.preco || 0) - Number(o.custo || 0); x.mb += megasDe(o); });
+  let perdido = 0;
+  cartoesEstado().forEach(c => c.perdidos.filter(l => l.fim >= ini.getTime()).forEach(l => { perdido += l.mb; linha(String(c.associado || '').toLowerCase()).perdido += l.mb; }));
+  const custo = cfgGb ? ` · custo aproximado ${mt(Math.round(perdido / 1024 * Number(cfgGb) / 10))}` : '';
+  return `<div class="card wide"><h3>Relatório por membro</h3><div class="scroll"><table><tr><th>Membro</th><th>Envios</th><th>Vendas</th><th>Lucro</th><th>Megas enviados</th><th>Desperdiçados</th></tr>
+    ${Object.entries(m).sort((a, b) => b[1].v - a[1].v).map(([nm, x]) => `<tr><td>${esc(nm)}</td><td>${x.n}</td><td>${mt(x.v)}</td><td>${mt(x.l)}</td><td>${gbTxt(x.mb)}</td><td>${gbTxt(x.perdido)}</td></tr>`).join('')}</table></div>
+    <p class="hint">Desperdiçados no período: <b>${gbTxt(perdido)}</b>${custo}. O filtro por tipo não altera os desperdiçados.</p></div>`;
+}
+
 function renderPainel(v){
   const ini = inicioPeriodo();
   const base = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= ini);
@@ -639,6 +671,7 @@ function renderPainel(v){
     <div class="card wide"><h3>Vendas e lucro</h3><div class="chartbox"><canvas id="cVendas"></canvas></div></div>
     <div class="card"><h3>Vendas por tipo (toque para filtrar)</h3><div class="chartbox"><canvas id="cTipo"></canvas></div></div>
     <div class="card"><h3>Pacotes mais vendidos</h3><div class="chartbox"><canvas id="cTop"></canvas></div></div>
+    ${relatorio(env, ini)}
     <div class="card wide"><h3>Últimos pedidos</h3>${[...pedidos].sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em)).slice(0, 5)
       .map(o => `<div class="mov"><span>${quando(o.criado_em)} · ${esc(o.numero_cliente || 'sem número')} · ${esc(o.pacote_nome || '?')}</span><span>${esc(o.estado)}</span></div>`).join('') || '<p class="hint">Ainda não há pedidos.</p>'}</div>
   </div>`;
