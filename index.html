@@ -166,7 +166,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=dash]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/%3E%3C/svg%3E')}
 #side [data-tab=pend]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 21l21-9L2 3v7l15 2-15 2z"/%3E%3C/svg%3E')}
 #side [data-tab=done]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5l4 2-1 2-5-3V7z"/%3E%3C/svg%3E')}
-#side [data-tab=perfil],#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
+#side [data-tab=perfil],#side [data-tab=acesso],#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
 #side [data-tab=cart]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 5h20v4H2zM2 11h20v8H2z"/%3E%3C/svg%3E')}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
@@ -195,7 +195,7 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
 </section>
 
 <div id="app" class="hidden">
-  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button></nav></aside><div id="veu"></div>
+  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button></nav></aside><div id="veu"></div>
   <header>
     <button id="menu" aria-label="Abrir ou recolher o menu">☰</button>
     <div><b>Vendas de Megas</b> <span id="who"></span></div>
@@ -277,7 +277,11 @@ $('#loginForm').addEventListener('submit', async e => {
       'Erro: ' + error.message;
   }
 });
-$('#logout').addEventListener('click', () => sb.auth.signOut());
+$('#logout').addEventListener('click', async () => {
+  const id = sessionStorage.getItem('yv_sessao');
+  if (id) await sb.from('sessoes').update({ saiu: new Date().toISOString() }).eq('id', id);
+  sessionStorage.removeItem('yv_sessao'); sb.auth.signOut();
+});
 sb.auth.onAuthStateChange((_ev, session) => { user = session?.user ?? null; user ? start() : stop(); });
 sb.auth.getSession().then(({data}) => { if (data.session) { user = data.session.user; start(); } });
 
@@ -299,10 +303,11 @@ function start(){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = nome(user.email);
   sb.from('perfis').select('nome').eq('email', user.email.toLowerCase()).then(r => { if (r.data?.[0]?.nome) $('#who').textContent = r.data[0].nome; });
+  sinal(); clearInterval(timer3); timer3 = setInterval(sinal, 30000);
   carregarHist().then(refresh); clearInterval(timer); clearInterval(timer2); timer = setInterval(refresh, 5000); timer2 = setInterval(carregarHist, 60000);
 }
 function stop(){
-  clearInterval(timer); clearInterval(timer2); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  clearInterval(timer); clearInterval(timer2); clearInterval(timer3); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
 }
 
 // ----- dados -----
@@ -339,7 +344,7 @@ async function carregarHist(){
   if (e) avisar('Não foi possível carregar alguns dados: ' + e.message);
   else if ($('#falhas').textContent.startsWith('Não foi')) avisar('');
 }
-function curSig(){ return tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+function curSig(){ return tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
 
 function stats(){
   const pend = pedidos.filter(o => o.estado === 'pendente');
@@ -391,6 +396,7 @@ function render(){
   if (tab === 'pkg') return renderPkg(v);
   if (tab === 'defs') { renderDefs(v); return cartaoDemora(v); }
   if (tab === 'perfil') return renderPerfil(v);
+  if (tab === 'acesso') return renderAcessos(v);
   if (!$('#lista')) {
     v.innerHTML = `<div class="filtros"><input id="q" type="search" inputmode="tel" placeholder="Pesquisar por número" aria-label="Pesquisar por número" value="${esc(q)}">
       <select id="est" aria-label="Estado"><option value="">Todos os estados</option><option value="enviado">Enviados</option><option value="cancelado">Cancelados</option></select></div><div id="lista"></div>`;
@@ -676,8 +682,8 @@ let adm = true;
 async function verAdminEBot(){
   const [a, b] = await Promise.all([sb.from('administradores').select('nome'), sb.from('config').select('valor').eq('chave', 'bot_vivo')]);
   if (!a.error) adm = !a.data.length || a.data.some(x => x.nome.toLowerCase() === nome(user.email).toLowerCase());
-  document.querySelectorAll('#side [data-tab=pkg], #side [data-tab=defs]').forEach(x => x.classList.toggle('hidden', !adm));
-  if (!adm && (tab === 'pkg' || tab === 'defs')) $('#side [data-tab=dash]').click();
+  document.querySelectorAll('#side [data-tab=pkg], #side [data-tab=defs], #side [data-tab=acesso]').forEach(x => x.classList.toggle('hidden', !adm));
+  if (!adm && ['pkg', 'defs', 'acesso'].includes(tab)) $('#side [data-tab=dash]').click();
   if (b.error) return;
   const visto = b.data[0]?.valor, parado = visto && Date.now() - new Date(visto) > 3 * 60000;
   $('#botOff').classList.toggle('hidden', !parado);
@@ -697,15 +703,15 @@ async function meuNumero(){
 function cartaoDemora(v){
   v.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Pedido sem resposta</h3>
     <label for="dMin">Avisar o cliente depois de (minutos, 0 = desligado)</label><input id="dMin" type="number" min="0" max="60" value="${esc(cfg.bot_demora_min ?? '10')}">
-    <label for="dMsg">Mensagem</label><textarea id="dMsg" rows="4">${esc(cfg.bot_msg_demora || DEMORA)}</textarea>
-    <p class="hint">Pode usar {cliente}, {minutos}, {abre} e {fecha}.</p><button class="btn small" id="dOk">Guardar aviso</button></div>`);
+    <label for="dMsg">Mensagem</label><textarea id="dMsg" rows="4">${esc(/\{(abre|fecha)\}/.test(cfg.bot_msg_demora || '{abre}') ? DEMORA : cfg.bot_msg_demora)}</textarea>
+    <p class="hint">Pode usar {cliente} e {minutos}.</p><button class="btn small" id="dOk">Guardar aviso</button></div>`);
   $('#dOk').onclick = async () => {
     const linhas = [{ chave: 'bot_demora_min', valor: String(Math.max(0, Math.min(60, +$('#dMin').value || 0))) }, { chave: 'bot_msg_demora', valor: $('#dMsg').value.trim() }];
     if (falhou(await sb.from('config').upsert(linhas))) return;
     linhas.forEach(l => cfg[l.chave] = l.valor); alert('Guardado.');
   };
 }
-const DEMORA = '{cliente} recebemos o seu pedido, mas o atendimento está a demorar. O nosso horário é das {abre} às {fecha}. Vai ser atendido assim que possível. Obrigado!';
+const DEMORA = '{cliente} recebemos o seu pedido, mas o atendimento está a demorar. Vai ser atendido assim que possível. Obrigado!';
 
 const foto192 = f => new Promise((ok, no) => {
   const i = new Image(), u = URL.createObjectURL(f);
@@ -750,6 +756,35 @@ async function renderPerfil(v){
     if (falhou(await sb.auth.updateUser({ password: n }))) return;
     $('#pfOld').value = $('#pfNew').value = ''; alert('Palavra-passe alterada.');
   };
+}
+
+// Presença: uma sessão por separador, com sinal de vida de 30 em 30 segundos
+let timer3 = null, aSinalizar = false;
+async function sinal(){
+  if (!user || aSinalizar) return;
+  aSinalizar = true;
+  try {
+    const id = sessionStorage.getItem('yv_sessao'), email = user.email.toLowerCase();
+    if (id) {
+      const limite = new Date(Date.now() - 5 * 60000).toISOString();
+      const r = await sb.from('sessoes').update({ visto: new Date().toISOString() }).eq('id', id).eq('email', email).is('saiu', null).gt('visto', limite).select('id');
+      if (r.error || r.data.length) return;
+    }
+    const n = await sb.from('sessoes').insert({ email, aparelho: /Mobi|Android/i.test(navigator.userAgent) ? 'Telemóvel' : 'Computador' }).select('id');
+    if (n.data?.[0]) sessionStorage.setItem('yv_sessao', n.data[0].id);
+  } finally { aSinalizar = false; }
+}
+
+async function renderAcessos(v){
+  const [r, pf] = await Promise.all([sb.from('sessoes').select('*').order('entrou', { ascending: false }).limit(100), sb.from('perfis').select('email,nome')]);
+  if (tab !== 'acesso') return;
+  if (r.error) { v.innerHTML = '<p class="hint">Falta executar o acessos.sql no Supabase.</p>'; return; }
+  const quem = e => pf.data?.find(x => x.email === e)?.nome || nome(e);
+  const online = s => !s.saiu && Date.now() - new Date(s.visto) < 90000;
+  const agora = [...new Set(r.data.filter(online).map(s => quem(s.email)))];
+  v.innerHTML = `<div class="card"><h3 style="margin-top:0">No site agora: ${agora.length}</h3><p>${agora.map(esc).join(', ') || 'Ninguém'}</p></div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Entradas e saídas</h3><div style="overflow-x:auto"><table><tr><th>Membro</th><th>Aparelho</th><th>Entrou</th><th>Saiu</th></tr>
+    ${r.data.map(s => `<tr><td>${esc(quem(s.email))}</td><td>${esc(s.aparelho)}</td><td>${quando(s.entrou)}</td><td>${online(s) ? 'No site' : quando(s.saiu || s.visto)}</td></tr>`).join('')}</table></div></div>`;
 }
 
 function renderPainel(v){
@@ -807,16 +842,6 @@ function renderDefs(v){
   const val = k => esc(cfg[k] || PADRAO[k]);
   v.innerHTML = `<form class="defs" id="defsForm">
     <div class="card">
-      <h3 style="margin-top:0">Horário de atendimento</h3>
-      <div class="formcart">
-        <div><label for="bot_hora_abre">Abre às</label><input id="bot_hora_abre" type="time" value="${val('bot_hora_abre')}"></div>
-        <div><label for="bot_hora_fecha">Fecha às</label><input id="bot_hora_fecha" type="time" value="${val('bot_hora_fecha')}"></div>
-      </div>
-      <p class="hint">Hora de Moçambique. Deixe as duas vazias para atender 24 horas.</p>
-      <label for="bot_msg_fora">Aviso fora de horas</label><textarea id="bot_msg_fora" style="min-height:90px">${val('bot_msg_fora')}</textarea>
-      <p class="hint">Pode usar {abre} e {fecha}.</p>
-    </div>
-    <div class="card">
       <h3 style="margin-top:0">Mensagem quando recebe o comprovativo</h3>
       <textarea id="bot_msg_recibo" aria-label="Mensagem de recibo">${val('bot_msg_recibo')}</textarea>
       <p class="hint">Campos: {cliente} {valor} {metodo} {pacote} {numero}</p>
@@ -835,12 +860,10 @@ function renderDefs(v){
     <button class="btn" type="submit" id="defsSave">Guardar definições</button>
     <button class="btn ghost" type="button" id="defsReset">Repor mensagens originais</button>
   </form>`;
-  $('#defsReset').onclick = () => ['bot_msg_recibo', 'bot_msg_envio', 'bot_msg_fora'].forEach(k => { $('#' + k).value = PADRAO[k]; });
+  $('#defsReset').onclick = () => ['bot_msg_recibo', 'bot_msg_envio'].forEach(k => { $('#' + k).value = PADRAO[k]; });
   $('#defsForm').onsubmit = async e => {
     e.preventDefault();
-    const linhas = Object.keys(PADRAO).map(chave => ({ chave, valor: $('#' + chave).value.trim() }));
-    const abre = $('#bot_hora_abre').value, fecha = $('#bot_hora_fecha').value;
-    if (!abre !== !fecha) return alert('Preencha as duas horas, ou deixe as duas vazias.');
+    const linhas = Object.keys(PADRAO).filter(chave => $('#' + chave)).map(chave => ({ chave, valor: $('#' + chave).value.trim() }));
     const { error } = await sb.from('config').upsert(linhas);
     if (error) return alert('Erro: ' + error.message);
     linhas.forEach(l => cfg[l.chave] = l.valor);
@@ -855,10 +878,14 @@ function renderPkg(v){
     <h3>Atualizar preços</h3>
     <div class="row">
       <label for="bVenda">Preço de venda de 1GB (MT)<input id="bVenda" type="number" min="1" step="0.01" value="${esc(um?.preco ?? '')}"></label>
-      <label for="bGb">Preço de compra de 1GB (MT)<input id="bGb" type="number" min="0" step="0.01" value="${cfgGb ? Number(cfgGb) / 10 : ''}"></label>
-      <button class="btn small" id="bGbBtn">Atualizar tudo</button>
+      <button class="btn small" id="bVendaBtn">Calcular preços de venda</button>
     </div>
-    <p class="hint">Os pacotes Diários e de 2 dias são recalculados sozinhos. O preço de venda sobe ou desce na mesma proporção do de 1GB; o custo é calculado pelos megas. Vê os novos preços antes de confirmar. Os pedidos antigos não mudam.</p>
+    <p class="hint">Diários: megas × preço de 1GB. Os de 2 dias sobem ou descem na mesma proporção.</p>
+    <div class="row">
+      <label for="bGb">Preço de compra de 10GB (MT)<input id="bGb" type="number" min="0" step="0.01" value="${esc(cfgGb || '')}"></label>
+      <button class="btn small" id="bGbBtn">Atualizar custos</button>
+    </div>
+    <p class="hint">A compra só muda o custo e o lucro, nunca o preço de venda.</p>
     <div class="row"><button class="btn small" id="bSaldoBtn">Recalcular custos pelo saldo</button></div>
     <p class="hint">Para os pacotes com "Saldo necessário" preenchido (semanais, mensais e Diamante): o custo passa a ser o que paga pelo saldo da operadora, segundo a tabela do tipo Saldo. Quando o preço do saldo mudar, atualize-o no tipo Saldo e clique aqui.</p>
   </div>
@@ -903,19 +930,28 @@ function renderPkg(v){
     <button class="btn" id="addPkg">Adicionar</button>
   </div>
   <p class="hint">O código é o que o cliente escreve no grupo, em minúsculas e sem espaços (por exemplo 5gb). O bot usa-o para reconhecer o pacote.</p>`;
+  const diarios = () => pacotes.filter(p => p.megas && !p.saldo_gasto && ['Diária', '2 dias'].includes(p.categoria || 'Diária'));
+  const gravar = async (novos, campo, titulo) => {
+    if (!novos.length) return alert('Preencha primeiro os megas dos pacotes.');
+    if (!confirm(titulo + '\n' + novos.map(n => `${n.p.categoria || 'Diária'} ${n.p.nome}: ${n.p[campo]} → ${n.valor} MT`).join('\n'))) return false;
+    const rs = await Promise.all(novos.map(n => sb.from('pacotes').update({ [campo]: n.valor }).eq('id', n.p.id)));
+    const falha = rs.find(r => r.error); if (falha) { alert('Erro: ' + falha.error.message); return false; }
+    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: titulo, detalhe: `${novos.length} pacotes` });
+    return true;
+  };
+  $('#bVendaBtn').onclick = async () => {
+    const venda = parseFloat($('#bVenda').value);
+    if (!(venda > 0)) return alert('Escreva o preço de venda de 1GB.');
+    const f = um && Number(um.preco) > 0 ? venda / Number(um.preco) : 1;
+    const novos = diarios().map(p => ({ p, valor: Math.round((p.categoria || 'Diária') === 'Diária' ? p.megas / 1024 * venda : p.preco * f) }));
+    if (await gravar(novos, 'preco', 'Novos preços de venda')) { await refresh(); render(); }
+  };
   $('#bGbBtn').onclick = async () => {
-    const venda = parseFloat($('#bVenda').value), compra = parseFloat($('#bGb').value);
-    if (!um || !(Number(um.preco) > 0)) return alert('Crie primeiro um pacote Diário de 1024 MB com preço.');
-    if (!(venda > 0) || !(compra > 0)) return alert('Os dois preços têm de ser maiores que zero.');
-    const f = venda / Number(um.preco);
-    const novos = pacotes.filter(p => p.megas && !p.saldo_gasto && ['Diária', '2 dias'].includes(p.categoria || 'Diária'))
-      .map(p => ({ p, preco: Math.round(p.preco * f), custo: Math.round(p.megas / 1024 * compra * 100) / 100 }));
-    if (!confirm('Novos preços:\n' + novos.map(n => `${n.p.categoria || 'Diária'} ${n.p.nome}: ${n.p.preco} → ${n.preco} MT (custo ${n.custo})`).join('\n'))) return;
-    const rs = await Promise.all(novos.map(n => sb.from('pacotes').update({ preco: n.preco, custo: n.custo }).eq('id', n.p.id)));
-    const falha = rs.find(r => r.error); if (falha) return alert('Erro: ' + falha.error.message);
-    if (falhou(await sb.from('config').upsert({ chave: 'custo_10gb', valor: String(compra * 10) }))) return;
-    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Preço de 1GB', detalhe: `venda ${venda}, compra ${compra}` });
-    cfgGb = String(compra * 10); await refresh(); render();
+    const compra = parseFloat($('#bGb').value);
+    if (!(compra > 0)) return alert('Escreva o preço de compra de 10GB.');
+    if (!await gravar(diarios().map(p => ({ p, valor: Math.round(p.megas / 10240 * compra * 100) / 100 })), 'custo', 'Novos custos')) return;
+    if (falhou(await sb.from('config').upsert({ chave: 'custo_10gb', valor: String(compra) }))) return;
+    cfgGb = String(compra); await refresh(); render();
   };
   v.querySelectorAll('tr[data-id]').forEach(tr => tr.querySelectorAll('[data-f=preco],[data-f=custo]').forEach(i => i.oninput = () => {
     const l = +tr.querySelector('[data-f=preco]').value - +tr.querySelector('[data-f=custo]').value, c = tr.querySelector('.luc');
