@@ -166,7 +166,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=dash]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/%3E%3C/svg%3E')}
 #side [data-tab=pend]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 21l21-9L2 3v7l15 2-15 2z"/%3E%3C/svg%3E')}
 #side [data-tab=done]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5l4 2-1 2-5-3V7z"/%3E%3C/svg%3E')}
-#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
+#side [data-tab=perfil],#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
 #side [data-tab=cart]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 5h20v4H2zM2 11h20v8H2z"/%3E%3C/svg%3E')}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
@@ -179,7 +179,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
   <h1>Vendas de Megas</h1>
   <p>Entre com a conta da equipa.</p>
   <form id="loginForm">
-    <label for="email">Utilizador</label>
+    <label for="email">Utilizador, número ou email</label>
     <input id="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
     <label for="pass">Palavra-passe</label>
     <input id="pass" type="password" autocomplete="current-password" required>
@@ -189,7 +189,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 </section>
 
 <div id="app" class="hidden">
-  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button></nav></aside><div id="veu"></div>
+  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button></nav></aside><div id="veu"></div>
   <header>
     <button id="menu" aria-label="Abrir ou recolher o menu">☰</button>
     <div><b>Vendas de Megas</b> <span id="who"></span></div>
@@ -254,7 +254,13 @@ const quando = iso => new Date(iso).toLocaleString('pt-PT', {day:'2-digit', mont
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   $('#loginErr').textContent = '';
-  const { error } = await sb.auth.signInWithPassword({ email: paraEmail($('#email').value.trim()), password: $('#pass').value });
+  const id = $('#email').value.trim().toLowerCase(), password = $('#pass').value;
+  let { error } = await sb.auth.signInWithPassword({ email: paraEmail(id), password });
+  if (error && !id.includes('@')) {
+    // nome de utilizador ou número definidos no Perfil
+    const r = await sb.rpc('email_para_entrar', { p_id: id, p_pass: password });
+    if (r.data) ({ error } = await sb.auth.signInWithPassword({ email: r.data, password }));
+  }
   if (error) {
     const m = (error.message || '').toLowerCase();
     $('#loginErr').textContent =
@@ -286,6 +292,7 @@ async function tudo(consulta){
 function start(){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = nome(user.email);
+  sb.from('perfis').select('nome').eq('email', user.email.toLowerCase()).then(r => { if (r.data?.[0]?.nome) $('#who').textContent = r.data[0].nome; });
   carregarHist().then(refresh); clearInterval(timer); clearInterval(timer2); timer = setInterval(refresh, 5000); timer2 = setInterval(carregarHist, 60000);
 }
 function stop(){
@@ -375,7 +382,8 @@ function render(){
   if (tab === 'cli') return renderClientes(v);
   if (tab === 'cart') return renderCartoes(v);
   if (tab === 'pkg') return renderPkg(v);
-  if (tab === 'defs') return renderDefs(v);
+  if (tab === 'defs') { renderDefs(v); return cartaoDemora(v); }
+  if (tab === 'perfil') return renderPerfil(v);
   if (!$('#lista')) {
     v.innerHTML = `<div class="filtros"><input id="q" type="search" inputmode="tel" placeholder="Pesquisar por número" aria-label="Pesquisar por número" value="${esc(q)}">
       <select id="est" aria-label="Estado"><option value="">Todos os estados</option><option value="enviado">Enviados</option><option value="cancelado">Cancelados</option></select></div><div id="lista"></div>`;
@@ -672,6 +680,65 @@ async function meuNumero(){
   const n = t.replace(/\D/g, '').replace(/^258/, '');
   if (!/^8[2-7]\d{7}$/.test(n)) return alert('Número inválido.');
   if (!falhou(await sb.from('config').upsert({ chave: k, valor: n }))) alert('Guardado. Agora envie "oi" em privado ao número do bot.');
+}
+
+// Aviso ao cliente quando ninguém trata o pedido
+function cartaoDemora(v){
+  v.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">Pedido sem resposta</h3>
+    <label for="dMin">Avisar o cliente depois de (minutos, 0 = desligado)</label><input id="dMin" type="number" min="0" max="60" value="${esc(cfg.bot_demora_min ?? '10')}">
+    <label for="dMsg">Mensagem</label><textarea id="dMsg" rows="4">${esc(cfg.bot_msg_demora || DEMORA)}</textarea>
+    <p class="hint">Pode usar {cliente}, {minutos}, {abre} e {fecha}.</p><button class="btn small" id="dOk">Guardar aviso</button></div>`);
+  $('#dOk').onclick = async () => {
+    const linhas = [{ chave: 'bot_demora_min', valor: String(Math.max(0, Math.min(60, +$('#dMin').value || 0))) }, { chave: 'bot_msg_demora', valor: $('#dMsg').value.trim() }];
+    if (falhou(await sb.from('config').upsert(linhas))) return;
+    linhas.forEach(l => cfg[l.chave] = l.valor); alert('Guardado.');
+  };
+}
+const DEMORA = '{cliente} recebemos o seu pedido, mas o atendimento está a demorar. O nosso horário é das {abre} às {fecha}. Vai ser atendido assim que possível. Obrigado!';
+
+const foto192 = f => new Promise((ok, no) => {
+  const i = new Image(), u = URL.createObjectURL(f);
+  i.onload = () => { const c = document.createElement('canvas'), m = Math.min(i.width, i.height); c.width = c.height = 192;
+    c.getContext('2d').drawImage(i, (i.width - m) / 2, (i.height - m) / 2, m, m, 0, 0, 192, 192); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); };
+  i.onerror = no; i.src = u;
+});
+
+async function renderPerfil(v){
+  if ($('#pf')) return;
+  v.innerHTML = '<div id="pf" class="defs"></div>';
+  const caixa = $('#pf'), email = user.email.toLowerCase();
+  const r = await sb.from('perfis').select('*').eq('email', email);
+  if (r.error) { caixa.innerHTML = '<p class="hint">Falta executar o perfil.sql no Supabase.</p>'; return; }
+  const p = r.data[0] || {}; let foto = p.foto || null;
+  caixa.innerHTML = `<div class="card"><h3 style="margin-top:0">Os meus dados</h3>
+      <img id="pfImg" alt="Foto de perfil" width="96" height="96" style="border-radius:50%" class="${foto ? '' : 'hidden'}">
+      <label for="pfFoto">Foto</label><input id="pfFoto" type="file" accept="image/*">
+      <label for="pfNome">Nome que aparece</label><input id="pfNome" maxlength="60" value="${esc(p.nome)}">
+      <label for="pfUser">Nome de utilizador (para entrar)</label><input id="pfUser" maxlength="30" autocapitalize="none" value="${esc(p.username)}">
+      <label for="pfTel">Número (para entrar e receber avisos)</label><input id="pfTel" inputmode="numeric" maxlength="16" value="${esc(p.phone)}">
+      <button class="btn" id="pfOk">Guardar perfil</button></div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Palavra-passe</h3>
+      <label for="pfOld">Atual</label><input id="pfOld" type="password" autocomplete="current-password">
+      <label for="pfNew">Nova (mínimo 8 caracteres)</label><input id="pfNew" type="password" autocomplete="new-password">
+      <button class="btn small" id="pfPass">Mudar palavra-passe</button></div>`;
+  if (foto) $('#pfImg').src = foto;
+  $('#pfFoto').onchange = async e => { try { foto = await foto192(e.target.files[0]); $('#pfImg').src = foto; $('#pfImg').classList.remove('hidden'); } catch { alert('Não foi possível abrir a imagem.'); } };
+  $('#pfOk').onclick = async () => {
+    const u = $('#pfUser').value.trim().toLowerCase(), t = $('#pfTel').value.replace(/\D/g, '').replace(/^258(?=\d{9}$)/, '');
+    if (u && !/^[a-z][a-z0-9._-]{2,29}$/.test(u)) return alert('Utilizador: 3 a 30 letras ou números, sem espaços nem acentos, a começar por uma letra.');
+    if (t && !/^8[2-7]\d{7}$/.test(t)) return alert('Número inválido.');
+    const res = await sb.from('perfis').upsert({ email, nome: $('#pfNome').value.trim() || null, username: u || null, phone: t || null, foto });
+    if (res.error) return alert(res.error.code === '23505' ? 'Esse utilizador ou número já está a ser usado.' : 'Erro: ' + res.error.message);
+    if (t && falhou(await sb.from('config').upsert({ chave: 'tel_' + nome(user.email).toLowerCase(), valor: t }))) return;
+    $('#who').textContent = $('#pfNome').value.trim() || nome(user.email); alert('Perfil guardado.');
+  };
+  $('#pfPass').onclick = async () => {
+    const n = $('#pfNew').value;
+    if (n.length < 8) return alert('A nova palavra-passe precisa de pelo menos 8 caracteres.');
+    if ((await sb.auth.signInWithPassword({ email, password: $('#pfOld').value })).error) return alert('A palavra-passe atual está errada.');
+    if (falhou(await sb.auth.updateUser({ password: n }))) return;
+    $('#pfOld').value = $('#pfNew').value = ''; alert('Palavra-passe alterada.');
+  };
 }
 
 function renderPainel(v){
