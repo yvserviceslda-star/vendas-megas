@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendas de Megas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#090b0e; --surface:#11151b; --surface-2:#171c24; --ink:#f4f5f7;
+  --muted:#929ba8; --line:#262e39; --red:#e12b35; --wait:#e12b35;
+  --wait-bg:#32191e; --ok:#f4f5f7; --ok-bg:#1c252b; --bad:#929ba8;
+  --radius:13px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg)}
+body{display:flex;flex-direction:column;color:var(--ink);font:15px/1.5 Barlow,Arial,sans-serif;min-height:100vh}
+h1,h2,.num,header b{font-family:"Bebas Neue",Impact,sans-serif;font-style:normal;font-weight:400;letter-spacing:.35px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.hidden{display:none!important}
+
+/* Tipografia */
+/* Login */
+#login{width:calc(100% - 32px);max-width:410px;margin:10vh auto;padding:30px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 70px #0007}
+#login:before{content:"YV.services";display:block;color:var(--red);font:32px "Bebas Neue",sans-serif;letter-spacing:1px;margin-bottom:20px}
+#login h1{font-size:36px;margin:0 0 4px}
+#login p{color:var(--muted);margin:0 0 22px}
+label{display:block;font-weight:600;margin:14px 0 5px;color:#dce1e8}
+input,select,textarea{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#0c1015;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px #e12b3522}
+.btn{border:1px solid transparent;border-radius:10px;padding:11px 17px;font-weight:700;background:#252c36;color:#fff}
+.btn.full{width:100%;margin-top:20px}
+.btn.ok{background:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:8px 12px;font-size:14px}
+.btn:hover{filter:brightness(1.12)}
+.err{color:#ff737b;min-height:1.4em;margin-top:10px}
+
+/* Cabeçalho */
+#app{flex:1;width:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 26px;background:#0d1117;color:#fff;border-bottom:1px solid var(--line);box-shadow:0 5px 24px #0003}
+header b{font-size:30px;color:#fff}
+header b:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin:0 10px 4px 0;box-shadow:0 0 14px #e12b3599}
+header span{font:500 13px Barlow,Arial,sans-serif;color:var(--muted);margin-left:10px}
+header button{background:#171d26;border:1px solid var(--line);color:#fff;border-radius:9px;padding:8px 14px}
+header button:hover{border-color:var(--red);color:#ff8b91}
+
+/* Layout: menu lateral + conteúdo */
+main{width:100%;max-width:1500px;margin:0 auto;padding:24px 28px;display:grid;grid-template-columns:225px minmax(0,1fr);grid-template-areas:"alert alert" "stats stats" "nav view";align-content:start;gap:0 24px;flex:1}
+#falhas{grid-area:alert}
+.stats{grid-area:stats;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.stat{background:linear-gradient(145deg,#171d26,#11151b);border-radius:var(--radius);padding:17px 19px;border:1px solid var(--line);box-shadow:0 8px 24px #0002;min-height:92px}
+.stat .num{font-size:36px;font-weight:400;line-height:1.05;color:#fff}
+.stat small{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+.stat.wait{background:linear-gradient(145deg,#32191e,#191319);border-color:#6b2931}
+nav{grid-area:nav;display:flex;flex-direction:column;align-self:start;gap:5px;padding:12px;background:#10151c;border:1px solid var(--line);border-radius:15px;position:sticky;top:18px}
+nav:before{content:"MENU PRINCIPAL";font-size:10px;font-weight:800;letter-spacing:1.5px;color:#697483;padding:7px 12px 9px}
+nav button{display:flex;align-items:center;text-align:left;width:100%;background:transparent;border:1px solid transparent;border-radius:9px;padding:11px 13px;font-weight:600;color:#aeb7c3;transition:background .18s,border-color .18s,color .18s}
+nav button:before{display:inline-flex;justify-content:center;width:24px;margin-right:9px;font-size:16px}
+nav button[data-tab="dash"]:before{content:"▦"}
+nav button[data-tab="pend"]:before{content:"◷"}
+nav button[data-tab="done"]:before{content:"↻"}
+nav button[data-tab="cli"]:before{content:"♙"}
+nav button[data-tab="cart"]:before{content:"▣"}
+nav button[data-tab="pkg"]:before{content:"◇"}
+nav button[data-tab="defs"]:before{content:"⚙"}
+nav button:hover{background:#1a222d;color:#fff}
+nav button[aria-selected=true]{background:#35191e;border-color:#64252d;color:#fff;box-shadow:inset 3px 0 var(--red)}
+#view{grid-area:view;min-width:0}
+.order{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--wait);border-radius:var(--radius);padding:15px;margin-bottom:11px;display:grid;grid-template-columns:1fr auto;gap:10px 14px;box-shadow:0 5px 18px #0002}
+.order.done{border-left-color:#43b581}
+.order.cancel{border-left-color:var(--bad);opacity:.7}
+.order .num{font-size:30px;font-weight:400;letter-spacing:.5px;background:none;border:0;padding:0;text-align:left;color:#fff}
+.order .meta{color:var(--muted);font-size:14px}
+.order .msg{grid-column:1/-1;font-size:14px;color:#b4bdc8;background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:9px 11px;overflow-wrap:anywhere}
+.order .actions{display:flex;flex-direction:column;gap:8px;align-items:stretch;grid-row:1/3;grid-column:2}
+.tag{display:inline-block;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px;background:#173126;color:#78d6a8}
+.tag.bad{background:#282e36;color:#abb3be}
+.empty{text-align:center;color:var(--muted);padding:48px 10px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius)}
+footer{background:#0d1117;color:#aeb7c3;border-top:1px solid var(--line);padding:20px;text-align:center;font-size:13px;margin-top:auto}
+footer p{margin:0 auto 6px;max-width:640px}
+footer small{color:#697483}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:7px 14px;font-weight:600;color:#b8c0ca}
+.chip[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.chip.filtro{border-color:var(--red);color:#ff858c}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:linear-gradient(145deg,#171d26,#11151b);border:1px solid var(--line);border-top:3px solid #596474;border-radius:var(--radius);padding:16px}
+.kpi.red{background:linear-gradient(145deg,#c91f2b,#8e1720);border-color:#c91f2b;color:#fff}
+.kpi .num{font-size:32px;line-height:1.1}
+.kpi small{opacity:.75}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;box-shadow:0 5px 20px #0002}
+.card.wide{grid-column:1/-1}
+.card h3{margin:0 0 10px;font-size:16px}
+.chartbox{position:relative;height:240px}
+.bulk{margin-bottom:16px}
+.luc{font-weight:700;white-space:nowrap}
+.luc.neg{color:#ff737b}
+dialog{border:1px solid var(--line);border-radius:14px;padding:20px;width:calc(100% - 32px);max-width:420px;background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:#000b}
+dialog select{width:100%;padding:12px;border:1px solid var(--line);border-radius:var(--radius);margin:8px 0 14px;background:#0c1015}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.cart .meta{color:var(--muted);font-size:14px;margin:4px 0}
+.cart .meta.warn{color:#ff858c;font-weight:600}
+.cart h3 small{color:var(--muted);font-weight:400}
+.cart.off{opacity:.55}
+.cart .big{font-size:30px;line-height:1.1;margin-top:8px}
+.cart .big small{font-size:14px;font-style:normal;font-weight:400;color:var(--muted)}
+.bar{height:10px;background:#252d38;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--red);border-radius:99px;transition:width .4s}
+.dots{display:flex;gap:5px;margin:10px 0 2px}
+.dots b{flex:1;height:10px;max-width:26px;border-radius:3px;background:#303844}
+.dots b.on{background:var(--red)}
+.mov{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}
+.mov .x{background:none;border:0;color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;font-size:14px;margin-top:6px}
+.formcart{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+.sec{font-size:20px;margin:24px 0 10px;display:flex;align-items:baseline;gap:8px;border-left:4px solid var(--red);padding-left:11px}
+.sec small{color:var(--muted);font-size:14px;font-weight:400;font-style:normal}
+.bulk .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:10px}
+.bulk label{margin:0;flex:1;min-width:160px}
+.bulk select{padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:#0c1015}
+.warn{font-size:14px;font-weight:600;color:#ff858c;margin-top:4px}
+.pago{font-size:14px;font-weight:600;color:#78d6a8;margin-top:4px}
+textarea{width:100%;min-height:200px;font:inherit;color:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;resize:vertical;background:#0c1015}
+.defs .card{margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 11px;border-bottom:1px solid var(--line);font-size:14px}
+th{font-weight:700;color:#aeb7c3;background:#171d26}
+td input{padding:7px;width:90px}
+td input.wide{width:100%;min-width:110px}
+.scroll{overflow-x:auto}
+.addpkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:16px;align-items:end}
+.hint{color:var(--muted);font-size:14px;margin:10px 0 0}
+@media(max-width:850px){
+  main{grid-template-columns:190px minmax(0,1fr);padding:18px;gap:0 15px}
+  .stats{gap:9px}
+}
+@media(max-width:650px){
+  header{padding:13px 16px}
+  header b{font-size:26px}
+  main{display:flex;flex-direction:column;padding:14px;gap:14px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0}
+  .stat{padding:12px 10px;min-height:78px}
+  .stat .num{font-size:27px}
+  .stat small{font-size:11px}
+  nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:4px}
+  nav:before{grid-column:1/-1;padding:5px 8px}
+  nav button{font-size:13px;padding:9px 7px}
+  nav button:before{width:19px;margin-right:5px}
+  #view{width:100%}
+  .order{grid-template-columns:1fr}
+  .order .actions{grid-column:1;grid-row:auto;flex-direction:row}
+  .order .actions .btn{flex:1}
+}
+@media(max-width:380px){.stats{grid-template-columns:1fr}.stat{min-height:0}}
+@media(prefers-reduced-motion:no-preference){
+  .btn{transition:transform .12s,filter .15s}.btn:active{transform:scale(.97)}
+  .card,.stat,.kpi{transition:border-color .18s,transform .18s}
+  .card:hover{border-color:#414d5d}
+}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Vendas de Megas</h1>
+  <p>Entre com a conta da equipa.</p>
+  <form id="loginForm">
+    <label for="email">Utilizador</label>
+    <input id="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="pass">Palavra-passe</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <button class="btn full" type="submit">Entrar</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div><b>Vendas de Megas</b><span id="who"></span></div>
+    <button id="logout">Sair</button>
+  </header>
+  <main>
+    <p class="warn hidden" id="falhas" role="alert"></p>
+    <div class="stats">
+      <div class="stat wait"><div class="num" id="stPend">0</div><small>por enviar</small></div>
+      <div class="stat"><div class="num" id="stHoje">0</div><small>enviados hoje</small></div>
+      <div class="stat"><div class="num" id="stMt">0 MT</div><small id="stLucro">lucro hoje: 0 MT</small></div>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-tab="dash" aria-selected="true">Painel</button>
+      <button role="tab" data-tab="pend" aria-selected="false">Por enviar</button>
+      <button role="tab" data-tab="done" aria-selected="false">Histórico</button>
+      <button role="tab" data-tab="cli" aria-selected="false">Clientes</button>
+      <button role="tab" data-tab="cart" aria-selected="false">Cartões</button>
+      <button role="tab" data-tab="pkg" aria-selected="false">Pacotes</button>
+      <button role="tab" data-tab="defs" aria-selected="false">Definições</button>
+    </nav>
+    <div id="view"></div>
+  </main>
+</div>
+
+<footer>
+  <p>A YV.services oferece soluções de conectividade e serviços digitais, proporcionando acesso fácil, rápido e acessível ao mundo digital.</p>
+  <small>© 2026 YV.services. Todos os direitos reservados.</small>
+</footer>
+
+<dialog id="dlg"></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+// ====== CONFIGURAÇÃO: cole aqui os dados do seu projeto Supabase (Project Settings > API) ======
+const SUPABASE_URL = 'https://jdnosklikyweqqbiezvp.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impkbm9za2xpa3l3ZXFxYmllenZwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NDE0NDQsImV4cCI6MjExMzMxNzQ0NH0.p1OAAYLOVjC1RUr9y0GuFbttiCNwyZKmB-32sSLNlWI';
+// ==============================================================================================
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = s => document.querySelector(s);
+let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], cartaoAtivo = '', cfg = {}, cliQ = '', charts = {};
+// Textos usados pelo bot quando ainda não escolheu outros (iguais aos do ficheiro definicoes.js)
+const PADRAO = {"bot_msg_recibo":"📥 *COMPROVATIVO RECEBIDO* {cliente}\n━━━━━━━━━━━━━━\n💰 Valor: *{valor} MT* ({metodo})\n📦 Pacote: *{pacote}*\n📲 Número: *{numero}*\n━━━━━━━━━━━━━━\n⏳ Aguarde a confirmação do ADM.\n💙 *YV.Services*","bot_msg_envio":"✅ *COMPRA CONFIRMADA* {cliente}\n━━━━━━━━━━━━━━\n📦 Pacote: *{pacote}*\n📲 Enviado para: *{numero}*\n🏆 Nesta contagem já comprou: *{total}*\n━━━━━━━━━━━━━━\n🙏 Obrigado por comprar na\n💙 *YV.Services*\n_Conectividade fácil, rápida e acessível._","bot_msg_fora":"🌙 Estamos fora do horário de atendimento ({abre} - {fecha}). O seu pedido será tratado quando abrirmos.","bot_hora_abre":"","bot_hora_fecha":"","bot_adm_numeros":""};
+const MANUAL = 'Registado no site';
+const CATS = ['Diária','2 dias','Semanal','Mensal','Diamante','Saldo'];
+const SEM_TXUNA = ['Semanal','Mensal','Diamante'];
+const CORES = ['#c8141c','#111','#8a8a8a','#e0787d','#5a0a0e','#bdbdbd'];
+const nome = e => String(e || '').replace(/@yv\.services$/, '');
+const paraEmail = u => (u.includes('@') ? u : u + '@yv.services').toLowerCase();
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mt = n => Number(n || 0).toLocaleString('pt-PT') + ' MT';
+const hojeIni = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+function atras(iso){
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  if (m < 1) return 'agora mesmo';
+  if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60);
+  return h < 24 ? `há ${h} h` : new Date(iso).toLocaleDateString('pt-PT');
+}
+const quando = iso => new Date(iso).toLocaleString('pt-PT', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+
+// ----- login -----
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#loginErr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: paraEmail($('#email').value.trim()), password: $('#pass').value });
+  if (error) {
+    const m = (error.message || '').toLowerCase();
+    $('#loginErr').textContent =
+      m.includes('invalid login') ? 'Utilizador ou palavra-passe incorretos.' :
+      m.includes('not confirmed') ? 'Este e-mail ainda não foi confirmado. No Supabase, confirme o utilizador.' :
+      m.includes('api key') || m.includes('apikey') ? 'A chave no index.html não é válida.' :
+      m.includes('fetch') || m.includes('network') ? 'Não foi possível ligar ao Supabase. Confira o URL no index.html e a internet.' :
+      'Erro: ' + error.message;
+  }
+});
+$('#logout').addEventListener('click', () => sb.auth.signOut());
+sb.auth.onAuthStateChange((_ev, session) => { user = session?.user ?? null; user ? start() : stop(); });
+sb.auth.getSession().then(({data}) => { if (data.session) { user = data.session.user; start(); } });
+
+const meu = c => String(c.associado || '').trim().toLowerCase() === nome(user.email).toLowerCase();
+const avisar = t => { $('#falhas').textContent = t; $('#falhas').classList.toggle('hidden', !t); };
+const falhou = r => { if (r.error) alert('Erro: ' + r.error.message); return !!r.error; };
+// O Supabase devolve no máximo 1000 linhas por pedido: ler por páginas
+async function tudo(consulta){
+  let linhas = [];
+  for (let i = 0; ; i += 1000) {
+    const r = await consulta().range(i, i + 999);
+    if (r.error) return r;
+    linhas = linhas.concat(r.data);
+    if (r.data.length < 1000) return { data: linhas };
+  }
+}
+
+function start(){
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  $('#who').textContent = nome(user.email);
+  carregarHist().then(refresh); clearInterval(timer); clearInterval(timer2); timer = setInterval(refresh, 5000); timer2 = setInterval(carregarHist, 60000);
+}
+function stop(){
+  clearInterval(timer); clearInterval(timer2); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+}
+
+// ----- dados -----
+async function refresh(){
+  const [p, k] = await Promise.all([
+    sb.from('pedidos').select('*').eq('estado', 'pendente').order('criado_em'),
+    sb.from('pacotes').select('*').order('preco')
+  ]);
+  if (p.error || k.error) return avisar('Sem ligação à base de dados: os dados podem estar desatualizados. ' + (p.error || k.error).message);
+  if ($('#falhas').textContent.startsWith('Sem ligação')) avisar('');
+  pend = p.data; pacotes = k.data; pedidos = [...pend, ...hist];
+  stats();
+  const nb = document.querySelector('[data-tab=pend]');
+  if (nb) nb.textContent = 'Por enviar' + (pend.length ? ` (${pend.length})` : '');
+  const aEscrever = $('#view').contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
+  if (!aEscrever && (tab === 'pend' || tab === 'done' || curSig() !== lastSig)) render();
+}
+async function carregarHist(){
+  const [h, c, ca, cm] = await Promise.all([
+    tudo(() => sb.from('pedidos').select('*').neq('estado', 'pendente').order('criado_em', {ascending:false}).order('id')),
+    sb.from('config').select('*'),
+    sb.from('cartoes').select('*'),
+    tudo(() => sb.from('cartao_mov').select('*').order('criado_em').order('id'))
+  ]);
+  if (!h.error) { hist = h.data; pedidos = [...pend, ...hist]; }
+  if (!c.error) {
+    cfg = Object.fromEntries(c.data.map(x => [x.chave, x.valor]));
+    cfgGb = cfg.custo_10gb || '';
+    cartaoAtivo = cfg['cartao_ativo_' + nome(user?.email)] || '';
+  }
+  if (!ca.error) cartoes = ca.data;
+  if (!cm.error) cartMov = cm.data;
+  const e = h.error || c.error || ca.error || cm.error;
+  if (e) avisar('Não foi possível carregar alguns dados: ' + e.message);
+  else if ($('#falhas').textContent.startsWith('Não foi')) avisar('');
+}
+function curSig(){ return tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+
+function stats(){
+  const pend = pedidos.filter(o => o.estado === 'pendente');
+  const hoje = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= hojeIni());
+  $('#stPend').textContent = pend.length;
+  $('#stHoje').textContent = hoje.length;
+  $('#stMt').textContent = mt(hoje.reduce((a,o) => a + Number(o.preco||0), 0));
+  $('#stLucro').textContent = 'lucro hoje: ' + mt(hoje.reduce((a,o) => a + Number(o.preco||0) - Number(o.custo||0), 0));
+  document.title = (pend.length ? `(${pend.length}) ` : '') + 'Vendas de Megas';
+}
+
+async function tratar(id, estado){
+  const o = pedidos.find(x => x.id === id); if (!o) return;
+  if (estado === 'cancelado' && !confirm(`Cancelar o pedido de ${o.numero_cliente}?`)) return;
+  if (estado === 'enviado' && o.pagamento_ref && !o.confirmado && !confirm('O SMS deste pagamento ainda não chegou. Já confirmou no telemóvel da conta que o dinheiro entrou?')) return;
+  const pk = pacotes.find(x => x.id === o.pacote_id);
+  const mb = pk && pk.megas && !pk.saldo_gasto ? Number(pk.megas) : 0;
+  const cartao = estado === 'enviado' ? await escolherCartao(o, mb) : null;
+  if (cartao === undefined) return;
+  const { data, error } = await sb.from('pedidos')
+    .update({ estado, tratado_por: nome(user.email), tratado_em: new Date().toISOString() })
+    .eq('id', id).eq('estado', 'pendente').select();
+  if (error) return alert('Erro: ' + error.message);
+  if (data.length && cartao) {
+    const m = await sb.from('cartao_mov').insert({ cartao_id: cartao, tipo: 'envio', megas: mb, pedido_id: id, por: nome(user.email) });
+    if (m.error) alert('Marcado como enviado, mas não foi possível registar no cartão: ' + m.error.message);
+  }
+  if (!data.length) alert('Este pedido já foi tratado por outra pessoa.');
+  else await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: estado === 'enviado' ? 'Enviado' : 'Cancelado', detalhe: `${o.pacote_nome || ''} para ${o.numero_cliente}` });
+  await carregarHist(); refresh();
+}
+
+// ----- ecrãs -----
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  render();
+}));
+
+function render(){
+  const v = $('#view');
+  Object.values(charts).forEach(c => c.destroy()); charts = {}; lastSig = curSig();
+  if (tab === 'dash') return renderPainel(v);
+  if (tab === 'cli') return renderClientes(v);
+  if (tab === 'cart') return renderCartoes(v);
+  if (tab === 'pkg') return renderPkg(v);
+  if (tab === 'defs') return renderDefs(v);
+  const lista = tab === 'pend' ? pend : hist.slice(0, 100);
+  if (!lista.length){
+    v.innerHTML = `<div class="empty">${tab === 'pend' ? 'Nenhum pedido à espera. Quando alguém pedir no grupo, aparece aqui.' : 'Ainda não há pedidos tratados.'}</div>`;
+    return;
+  }
+  v.innerHTML = lista.map(o => {
+    const pend = o.estado === 'pendente';
+    const falta = pend && (!o.numero_cliente || (!o.pacote_id && o.opcoes?.length));
+    return `<article class="order ${o.estado === 'enviado' ? 'done' : o.estado === 'cancelado' ? 'cancel' : ''}">
+      <div>
+        <button class="num" data-copy="${esc(o.numero_cliente || '')}" title="Copiar número">${esc(o.numero_cliente || 'Falta o número')}</button>
+        <div class="meta"><b>${esc(o.pacote_nome || 'Pacote não identificado')}</b>${o.categoria ? ' (' + esc(o.categoria) + ')' : ''} · ${mt(o.preco)} · ${pend ? atras(o.criado_em) : quando(o.tratado_em || o.criado_em)}</div>
+        ${o.pagamento_ref ? `<div class="meta">${esc(o.pagamento_metodo || '')} · ${mt(o.pagamento_valor)} · ref. <b>${esc(o.pagamento_ref)}</b> · ${esc(o.pagamento_data || '')}</div>` : ''}
+        ${o.pagamento_ref ? (o.confirmado ? '<div class="pago">✓ Pagamento confirmado pelo SMS</div>' : pend ? '<div class="warn">Pagamento ainda não confirmado</div>' : '') : ''}
+        ${pend && o.alerta ? `<div class="warn">${esc(o.alerta)}</div>` : ''}
+        ${pend && SEM_TXUNA.includes(o.categoria) ? '<div class="warn">Confirme que o cliente não tem Txuna Crédito.</div>' : ''}
+        ${pend ? '' : `<div class="meta"><span class="tag ${o.estado === 'cancelado' ? 'bad' : ''}">${o.estado === 'enviado' ? 'Enviado' : 'Cancelado'}</span> por ${esc(o.tratado_por || '—')}</div>`}
+      </div>
+      ${pend ? `<div class="actions">
+        <button class="btn ok" data-ok="${o.id}" ${falta ? 'disabled title="Faltam dados do cliente"' : ''}>Enviado</button>
+        <button class="btn ghost small" data-no="${o.id}">Cancelar</button></div>` : ''}
+      ${o.estado === 'enviado' && o.mensagem_original === MANUAL && o.tratado_por === nome(user.email) ? `<div class="actions"><button class="btn ghost small" data-anular="${o.id}">Anular</button></div>` : ''}
+      ${o.mensagem_original ? `<div class="msg">${esc(o.mensagem_original)}</div>` : ''}
+    </article>`;
+  }).join('');
+  v.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => tratar(b.dataset.ok, 'enviado'));
+  v.querySelectorAll('[data-no]').forEach(b => b.onclick = () => tratar(b.dataset.no, 'cancelado'));
+  v.querySelectorAll('[data-anular]').forEach(b => b.onclick = async () => {
+    if (!confirm('Anular esta transferência? Os megas voltam ao cartão.')) return;
+    if (falhou(await sb.from('cartao_mov').delete().eq('pedido_id', b.dataset.anular))) return;
+    if (falhou(await sb.from('pedidos').update({ estado: 'cancelado' }).eq('id', b.dataset.anular))) return;
+    await carregarHist(); stats(); render();
+  });
+  v.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); b.style.opacity = .4; setTimeout(() => b.style.opacity = 1, 300); });
+}
+
+const gbTxt = mb => Number(mb) >= 1024 ? Number((mb / 1024).toFixed(2)) + ' GB' : Math.round(mb) + ' MB';
+
+// Estado de cada cartão: megas restantes e o ciclo atual (desde o último carregamento)
+function cartoesEstado(){
+  return cartoes.map(c => {
+    const movs = cartMov.filter(m => m.cartao_id === c.id);
+    let saldo = 0, cic = { rec: 0, uso: 0, transf: 0 };
+    movs.forEach(m => {
+      const mb = Number(m.megas);
+      if (m.tipo === 'carga') { cic = { rec: saldo + mb, uso: 0, transf: 0 }; saldo += mb; }
+      else { saldo -= mb; cic.uso += mb; cic.transf++; }
+    });
+    return { ...c, restante: saldo, rec: cic.rec, uso: cic.uso, transf: cic.transf, movs };
+  });
+}
+
+function escolherCartao(o, mb){
+  const lista = cartoesEstado().filter(c => c.ativo && meu(c));
+  if (!lista.length || !mb) return Promise.resolve(null);
+  const at = lista.find(c => c.id === cartaoAtivo);
+  if (at && at.transf < at.limite_transf && at.restante >= mb) return Promise.resolve(at.id);
+  const nota = at ? `<p class="warn" style="margin:8px 0 0">O cartão ${esc(at.nome)} ${at.transf >= at.limite_transf ? 'chegou ao limite de transferências' : 'não tem megas suficientes'}. Escolha o próximo.</p>` : '';
+    const opc = c => {
+    const ok = c.transf < c.limite_transf && c.restante >= mb;
+    return `<option value="${c.id}" ${ok ? '' : 'disabled'}>${esc(c.nome)}${c.associado ? ' · ' + esc(c.associado) : ''}: restam ${gbTxt(c.restante)}, ${c.transf}/${c.limite_transf} transf.${ok ? '' : ' (indisponível)'}</option>`;
+  };
+  return new Promise(res => {
+    const d = $('#dlg');
+    d.innerHTML = `<h3 style="margin:0 0 4px">Qual cartão vai usar?</h3>${nota}
+      <p class="hint" style="margin:0">${esc(o.numero_cliente)} · ${esc(o.pacote_nome)} (${gbTxt(mb)})</p>
+      <select id="dSel" aria-label="Cartão">${lista.map(opc).join('')}</select>
+      <div class="row2"><button class="btn ok" id="dOk">Confirmar</button><button class="btn ghost" id="dSkip">Sem cartão</button><button class="btn ghost" id="dNo">Cancelar</button></div>`;
+    $('#dOk').onclick = () => { const v = $('#dSel').value; if (!v) return; usarCartao(v); d.close(); res(v); };
+    $('#dSkip').onclick = () => { d.close(); res(null); };
+    $('#dNo').onclick = () => { d.close(); res(undefined); };
+    d.oncancel = () => res(undefined);
+    d.showModal();
+  });
+}
+
+async function usarCartao(id){
+  cartaoAtivo = id;
+  falhou(await sb.from('config').upsert({ chave: 'cartao_ativo_' + nome(user.email), valor: id }));
+}
+
+function renderClientes(v){
+  v.innerHTML = `<input id="cliQ" type="search" placeholder="Pesquisar pelo número do cliente" aria-label="Pesquisar cliente" value="${esc(cliQ)}"><div id="cliList" style="margin-top:12px"></div>`;
+  const pintar = () => {
+    const m = {};
+    pedidos.filter(o => o.numero_cliente && o.estado !== 'cancelado').forEach(o => { (m[o.numero_cliente] = m[o.numero_cliente] || []).push(o); });
+    const lista = Object.entries(m).filter(([n]) => n.includes(cliQ.trim())).map(([n, os]) => {
+      os.sort((a, b) => new Date(b.criado_em) - new Date(a.criado_em));
+      const env = os.filter(o => o.estado === 'enviado');
+      return { n, os, env: env.length, total: env.reduce((a, o) => a + Number(o.preco || 0), 0) };
+    }).sort((a, b) => new Date(b.os[0].criado_em) - new Date(a.os[0].criado_em));
+    $('#cliList').innerHTML = lista.slice(0, 60).map(c => `<details class="card" style="margin-bottom:8px"><summary><b class="num" style="font-size:20px">${esc(c.n)}</b> · ${c.env} compras · ${mt(c.total)} · última ${atras(c.os[0].criado_em)}</summary>
+      ${c.os.map(o => `<div class="mov"><span>${quando(o.criado_em)} · ${esc(o.pacote_nome || '?')} · ${mt(o.preco)}</span><span>${o.estado === 'enviado' ? 'enviado' : 'à espera'}</span></div>`).join('')}</details>`).join('')
+      || '<div class="empty">Nenhum cliente encontrado.</div>';
+  };
+  $('#cliQ').oninput = e => { cliQ = e.target.value; pintar(); };
+  pintar();
+}
+
+function renderCartoes(v){
+  const eu = nome(user.email);
+  const lista = cartoesEstado().filter(meu).sort((a, b) => a.nome.localeCompare(b.nome));
+  v.innerHTML = `<div class="grid">${lista.map(c => {
+    const pct = c.rec ? Math.min(100, Math.round(c.uso / c.rec * 100)) : 0;
+    const cheio = c.transf >= c.limite_transf;
+    return `<article class="card cart ${c.ativo ? '' : 'off'}" data-id="${c.id}">
+      <h3>${esc(c.nome)} ${c.numero ? `<small>${esc(c.numero)}</small>` : ''} ${c.id === cartaoAtivo ? '<span class="tag">Ativo</span>' : ''}</h3>
+      <div class="meta">${c.associado ? 'Associado: ' + esc(c.associado) : 'Sem associado'}${c.ativo ? '' : ' · inativo'}</div>
+      <div class="big num">${gbTxt(c.restante)} <small>restantes</small></div>
+      <div class="bar" role="img" aria-label="${pct}% usado"><i style="width:${pct}%"></i></div>
+      <div class="meta">Recebeu ${gbTxt(c.rec)} · usou ${gbTxt(c.uso)}</div>
+      <div class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<b class="${i < c.transf ? 'on' : ''}"></b>`).join('')}</div>
+      <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências${cheio ? ' · limite atingido' : ''}</div>
+      <div class="row2"><button class="btn small" data-carga>Carregar megas</button>${c.ativo ? '<button class="btn small ok" data-manual>Nova transferência</button>' : ''}${c.ativo && c.id !== cartaoAtivo ? '<button class="btn small ghost" data-usar>Usar este</button>' : ''}<button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
+      <details><summary>Histórico</summary>${c.movs.slice().reverse().map(m => `<div class="mov"><span>${m.tipo === 'carga' ? '+' : '−'} ${gbTxt(m.megas)} · ${quando(m.criado_em)} · ${esc(m.por || '')}</span><span><button class="x" data-ed="${m.id}" aria-label="Editar megas">✎</button><button class="x" data-del="${m.id}" aria-label="Apagar movimento">✕</button></span></div>`).join('') || '<p class="hint">Sem movimentos.</p>'}</details>
+    </article>`;
+  }).join('') || '<div class="empty">Ainda não há cartões. Crie o primeiro aqui em baixo.</div>'}</div>
+  <h2 class="sec">Novo cartão</h2>
+  <div class="formcart">
+    <div><label for="cNome">Nome</label><input id="cNome" placeholder="Cartão 1"></div>
+    <div><label for="cNum">Número do cartão</label><input id="cNum" placeholder="84..."></div>
+        <div><label for="cLim">Transferências</label><input id="cLim" type="number" min="1" value="10"></div>
+    <button class="btn" id="addCart">Adicionar</button>
+  </div>
+  <p class="hint">Quando o cartão receber megas, clique em "Carregar megas" e a contagem de transferências recomeça. Ao clicar em "Enviado" num pedido de megas (diárias e de 2 dias), o site pergunta qual cartão usou, desconta os megas e conta uma transferência. Cada membro só vê e usa os seus próprios cartões.</p>`;
+  const recarregar = async () => { await carregarHist(); render(); };
+  v.querySelectorAll('article.cart').forEach(el => {
+    const c = lista.find(x => x.id === el.dataset.id);
+    el.querySelector('[data-carga]').onclick = async () => {
+      const gb = parseFloat(String(prompt('Quantos GB recebeu neste cartão? (ex: 10)') || '').replace(',', '.'));
+      if (!(gb > 0)) return;
+      const { error } = await sb.from('cartao_mov').insert({ cartao_id: c.id, tipo: 'carga', megas: Math.round(gb * 1024), por: nome(user.email) });
+      if (error) return alert('Erro: ' + error.message);
+      await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Megas no cartão', detalhe: `${c.nome} +${gb}GB` });
+      recarregar();
+    };
+    el.querySelector('[data-edit]').onclick = async () => {
+      const n = prompt('Nome do cartão:', c.nome); if (n === null) return;
+      const l = prompt('Transferências permitidas por carregamento:', c.limite_transf); if (l === null) return;
+      const { error } = await sb.from('cartoes').update({ nome: n.trim() || c.nome, limite_transf: parseInt(l) || c.limite_transf }).eq('id', c.id);
+      if (error) return alert('Erro: ' + error.message);
+      recarregar();
+    };
+    el.querySelector('[data-toggle]').onclick = async () => { if (falhou(await sb.from('cartoes').update({ ativo: !c.ativo }).eq('id', c.id))) return; recarregar(); };
+    el.querySelector('[data-usar]')?.addEventListener('click', async () => { await usarCartao(c.id); render(); });
+    el.querySelector('[data-manual]')?.addEventListener('click', () => transferenciaManual(c));
+    el.querySelectorAll('[data-ed]').forEach(b => b.onclick = async () => {
+      const m = c.movs.find(x => String(x.id) === b.dataset.ed);
+      const t = prompt('Quantidade correta em MB (1 GB = 1024):', m.megas); if (t === null) return;
+      const mb = Math.round(Number(t.replace(',', '.')));
+      if (!(mb > 0)) return alert('Escreva um número maior que zero.');
+      if (falhou(await sb.from('cartao_mov').update({ megas: mb }).eq('id', m.id))) return;
+      await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Movimento editado', detalhe: `${c.nome}: ${m.megas} → ${mb} MB` });
+      recarregar();
+    });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Apagar este movimento? Os totais do cartão são recalculados.')) return;
+      if (falhou(await sb.from('cartao_mov').delete().eq('id', b.dataset.del))) return; recarregar();
+    });
+  });
+  $('#addCart').onclick = async () => {
+    const n = $('#cNome').value.trim(); if (!n) return alert('Escreva o nome do cartão.');
+    const { error } = await sb.from('cartoes').insert({ nome: n, numero: $('#cNum').value.trim() || null, associado: eu.toLowerCase(), limite_transf: parseInt($('#cLim').value) || 10 });
+    if (error) return alert('Erro: ' + error.message);
+    recarregar();
+  };
+}
+
+// Regista uma transferência feita fora do grupo: conta como venda e desconta do cartão
+function transferenciaManual(c){
+  const lista = pacotes.filter(p => p.ativo && p.megas && !p.saldo_gasto);
+  if (!lista.length) return alert('Nenhum pacote tem os megas preenchidos. Preencha-os em Pacotes.');
+  const d = $('#dlg');
+  d.innerHTML = `<h3 style="margin:0">Nova transferência (${esc(c.nome)})</h3>
+    <label for="mNum">Número do cliente</label><input id="mNum" inputmode="tel">
+    <label for="mPk">Pacote</label><select id="mPk">${lista.map(p => `<option value="${p.id}">${esc(p.categoria || 'Diária')} · ${esc(p.nome)} · ${mt(p.preco)}</option>`).join('')}</select>
+    <div class="row2"><button class="btn ok" id="mOk">Registar</button><button class="btn ghost" id="mNo">Cancelar</button></div>`;
+  $('#mNo').onclick = () => d.close();
+  d.oncancel = null;
+  $('#mOk').onclick = async () => {
+    const num = $('#mNum').value.replace(/\s+/g, ''), p = lista.find(x => String(x.id) === $('#mPk').value), mb = Number(p.megas);
+    if (!num) return alert('Escreva o número do cliente.');
+    if (c.transf >= c.limite_transf) return alert('Este cartão chegou ao limite de transferências.');
+    if (c.restante < mb) return alert('Este cartão não tem megas suficientes.');
+    $('#mOk').disabled = true;
+    const r = await sb.from('pedidos').insert({ numero_cliente: num, pacote_id: p.id, pacote_nome: p.nome, categoria: p.categoria, preco: p.preco, custo: p.custo,
+      estado: 'enviado', tratado_por: nome(user.email), tratado_em: new Date().toISOString(), mensagem_original: MANUAL }).select();
+    if (falhou(r)) { $('#mOk').disabled = false; return; }
+    falhou(await sb.from('cartao_mov').insert({ cartao_id: c.id, tipo: 'envio', megas: mb, pedido_id: r.data[0].id, por: nome(user.email) }));
+    d.close(); await carregarHist(); stats(); render();
+  };
+  d.showModal();
+}
+
+function inicioPeriodo(){
+  const d = new Date(); d.setHours(0,0,0,0);
+  if (per === '7') d.setDate(d.getDate() - 6); else if (per === '30') d.setDate(d.getDate() - 29); else if (per === 'tudo') return new Date(0);
+  return d;
+}
+function renderPainel(v){
+  const ini = inicioPeriodo();
+  const base = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= ini);
+  const porTipo = {};
+  base.forEach(o => { const c = o.categoria || 'Outros'; porTipo[c] = (porTipo[c] || 0) + Number(o.preco || 0); });
+  const env = catF ? base.filter(o => (o.categoria || 'Outros') === catF) : base;
+  const rec = env.reduce((a, o) => a + Number(o.preco || 0), 0);
+  const luc = rec - env.reduce((a, o) => a + Number(o.custo || 0), 0);
+  const chip = (k, t) => `<button class="chip" data-per="${k}" aria-pressed="${per === k}">${t}</button>`;
+  v.innerHTML = `<div class="chips">${chip('hoje','Hoje')}${chip('7','7 dias')}${chip('30','30 dias')}${chip('tudo','Tudo')}${catF ? `<button class="chip filtro" data-limpar>${esc(catF)} ✕</button>` : ''}</div>
+  <div class="kpis">
+    <div class="kpi red"><div class="num">${mt(rec)}</div><small>vendas</small></div>
+    <div class="kpi"><div class="num">${mt(luc)}</div><small>lucro</small></div>
+    <div class="kpi"><div class="num">${env.length}</div><small>pedidos enviados</small></div>
+    <div class="kpi"><div class="num">${mt(env.length ? Math.round(rec / env.length) : 0)}</div><small>média por pedido</small></div>
+  </div>
+  <div class="grid">
+    <div class="card wide"><h3>Vendas e lucro</h3><div class="chartbox"><canvas id="cVendas"></canvas></div></div>
+    <div class="card"><h3>Vendas por tipo (toque para filtrar)</h3><div class="chartbox"><canvas id="cTipo"></canvas></div></div>
+    <div class="card"><h3>Pacotes mais vendidos</h3><div class="chartbox"><canvas id="cTop"></canvas></div></div>
+  </div>`;
+  v.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { per = b.dataset.per; render(); });
+  v.querySelector('[data-limpar]')?.addEventListener('click', () => { catF = null; render(); });
+  if (!window.Chart) { v.insertAdjacentHTML('beforeend', '<p class="hint">Não foi possível carregar os gráficos. Verifique a internet.</p>'); return; }
+  const chave = d => per === 'hoje' ? String(d.getHours()).padStart(2, '0') + 'h' : d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'});
+  const dias = {};
+  [...env].sort((a, b) => new Date(a.tratado_em) - new Date(b.tratado_em)).forEach(o => {
+    const k = chave(new Date(o.tratado_em)); const x = dias[k] || (dias[k] = {v:0, l:0});
+    x.v += Number(o.preco || 0); x.l += Number(o.preco || 0) - Number(o.custo || 0);
+  });
+  const ks = Object.keys(dias);
+  charts.v = new Chart($('#cVendas'), { type:'bar', data:{ labels:ks, datasets:[
+    { label:'Vendas (MT)', data:ks.map(k => dias[k].v), backgroundColor:'#c8141c', borderRadius:6 },
+    { label:'Lucro (MT)', type:'line', data:ks.map(k => dias[k].l), borderColor:'#111', backgroundColor:'#111', tension:.3 }
+  ] }, options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, scales:{y:{beginAtZero:true}} } });
+  const tipos = Object.keys(porTipo);
+  charts.t = new Chart($('#cTipo'), { type:'doughnut', data:{ labels:tipos, datasets:[{ data:tipos.map(t => porTipo[t]),
+    backgroundColor:tipos.map(t => CORES[Math.max(0, CATS.indexOf(t))]), borderColor:tipos.map(t => t === catF ? '#c8141c' : '#fff'), borderWidth:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
+      onClick:(e, els) => { if (els.length) { const t = tipos[els[0].index]; catF = catF === t ? null : t; render(); } } } });
+  const q = {}; env.forEach(o => { const k = o.pacote_nome || '?'; q[k] = (q[k] || 0) + 1; });
+  const top = Object.entries(q).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  charts.p = new Chart($('#cTop'), { type:'bar', data:{ labels:top.map(t => t[0]), datasets:[{ label:'Pedidos', data:top.map(t => t[1]), backgroundColor:'#111', borderRadius:6 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true, ticks:{precision:0}}} } });
+}
+
+// Definições do bot: guardadas na tabela config, o bot lê-as em menos de 30 segundos
+function renderDefs(v){
+  const val = k => esc(cfg[k] || PADRAO[k]);
+  v.innerHTML = `<form class="defs" id="defsForm">
+    <div class="card">
+      <h3 style="margin-top:0">Horário de atendimento</h3>
+      <div class="formcart">
+        <div><label for="bot_hora_abre">Abre às</label><input id="bot_hora_abre" type="time" value="${val('bot_hora_abre')}"></div>
+        <div><label for="bot_hora_fecha">Fecha às</label><input id="bot_hora_fecha" type="time" value="${val('bot_hora_fecha')}"></div>
+      </div>
+      <p class="hint">Hora de Moçambique. Deixe as duas vazias para atender 24 horas.</p>
+      <label for="bot_msg_fora">Aviso fora de horas</label><textarea id="bot_msg_fora" style="min-height:90px">${val('bot_msg_fora')}</textarea>
+      <p class="hint">Pode usar {abre} e {fecha}.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Mensagem quando recebe o comprovativo</h3>
+      <textarea id="bot_msg_recibo" aria-label="Mensagem de recibo">${val('bot_msg_recibo')}</textarea>
+      <p class="hint">Campos: {cliente} {valor} {metodo} {pacote} {numero}</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Mensagem de confirmação de envio</h3>
+      <textarea id="bot_msg_envio" aria-label="Mensagem de envio">${val('bot_msg_envio')}</textarea>
+      <p class="hint">Campos: {cliente} {pacote} {numero} {valor} {metodo} {total} (megas na contagem atual). Use *texto* para negrito.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Aviso ao ADM</h3>
+      <label for="bot_adm_numeros">Números que recebem aviso de novo pedido</label>
+      <input id="bot_adm_numeros" value="${val('bot_adm_numeros')}" placeholder="841234567, 851234567" inputmode="tel">
+      <p class="hint">Separe por vírgulas. Se ficar vazio, o bot avisa os números de DONOS.</p>
+    </div>
+    <button class="btn" type="submit" id="defsSave">Guardar definições</button>
+    <button class="btn ghost" type="button" id="defsReset">Repor mensagens originais</button>
+  </form>`;
+  $('#defsReset').onclick = () => ['bot_msg_recibo', 'bot_msg_envio', 'bot_msg_fora'].forEach(k => { $('#' + k).value = PADRAO[k]; });
+  $('#defsForm').onsubmit = async e => {
+    e.preventDefault();
+    const linhas = Object.keys(PADRAO).map(chave => ({ chave, valor: $('#' + chave).value.trim() }));
+    const abre = $('#bot_hora_abre').value, fecha = $('#bot_hora_fecha').value;
+    if (!abre !== !fecha) return alert('Preencha as duas horas, ou deixe as duas vazias.');
+    const { error } = await sb.from('config').upsert(linhas);
+    if (error) return alert('Erro: ' + error.message);
+    linhas.forEach(l => cfg[l.chave] = l.valor);
+    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Definições do bot', detalhe: 'alteradas' });
+    const b = $('#defsSave'); b.textContent = 'Guardado'; setTimeout(() => b.textContent = 'Guardar definições', 1500);
+  };
+}
+
+function renderPkg(v){
+  const um = pacotes.find(p => (p.categoria || 'Diária') === 'Diária' && Number(p.megas) === 1024 && !p.saldo_gasto);
+  v.innerHTML = `<div class="card bulk">
+    <h3>Atualizar preços</h3>
+    <div class="row">
+      <label for="bVenda">Preço de venda de 1GB (MT)<input id="bVenda" type="number" min="1" step="0.01" value="${esc(um?.preco ?? '')}"></label>
+      <label for="bGb">Preço de compra de 1GB (MT)<input id="bGb" type="number" min="0" step="0.01" value="${cfgGb ? Number(cfgGb) / 10 : ''}"></label>
+      <button class="btn small" id="bGbBtn">Atualizar tudo</button>
+    </div>
+    <p class="hint">Os pacotes Diários e de 2 dias são recalculados sozinhos. O preço de venda sobe ou desce na mesma proporção do de 1GB; o custo é calculado pelos megas. Vê os novos preços antes de confirmar. Os pedidos antigos não mudam.</p>
+    <div class="row"><button class="btn small" id="bSaldoBtn">Recalcular custos pelo saldo</button></div>
+    <p class="hint">Para os pacotes com "Saldo necessário" preenchido (semanais, mensais e Diamante): o custo passa a ser o que paga pelo saldo da operadora, segundo a tabela do tipo Saldo. Quando o preço do saldo mudar, atualize-o no tipo Saldo e clique aqui.</p>
+  </div>
+  <div class="chips">${['', ...CATS].map(c => `<button class="chip" data-pkgcat="${c}" aria-pressed="${pkgCat === c}">${c || 'Todos'}</button>`).join('')}</div>
+  ${CATS.filter(c => !pkgCat || c === pkgCat).map(c => {
+    const lista = pacotes.filter(p => (p.categoria || 'Diária') === c).sort((a, b) => a.preco - b.preco);
+    if (!lista.length) return '';
+    const cs = SEM_TXUNA.includes(c);
+    const cab = cs
+      ? '<th>Preço de venda</th><th>Custo na operadora</th><th>Saldo necessário</th><th>Custo do saldo</th><th>Lucro</th>'
+      : '<th>Preço de venda</th><th>Custo</th><th>Lucro</th>';
+    const temMb = c === 'Diária' || c === '2 dias';
+    const lin = p => {
+      const luc = Number(p.preco) - Number(p.custo);
+      return `<tr data-id="${p.id}">
+      <td><input class="wide" value="${esc(p.nome)}" data-f="nome"></td>
+      <td>${esc(p.codigo)}</td>
+      ${temMb ? `<td><input type="number" min="1" value="${p.megas ?? ''}" data-f="megas" placeholder="falta"></td>` : ''}
+      <td><input type="number" min="0" value="${p.preco}" data-f="preco"></td>
+      ${cs ? `<td><input type="number" min="0" value="${p.custo_operadora ?? ''}" data-f="custo_operadora" placeholder="—"></td>
+      <td><input type="number" min="0" value="${p.saldo_gasto ?? ''}" data-f="saldo_gasto" placeholder="—"></td>` : ''}
+      <td><input type="number" min="0" step="0.01" value="${p.custo}" data-f="custo"></td>
+      <td class="luc ${luc < 0 ? 'neg' : ''}">${mt(luc)}</td>
+      <td><input type="checkbox" style="width:auto" ${p.ativo ? 'checked' : ''} data-f="ativo"></td>
+      <td><button class="btn small" data-save>Guardar</button></td></tr>`;
+    };
+    return `<h2 class="sec">${c} <small>${lista.length} pacotes</small></h2><div class="scroll"><table>
+    <tr><th>Pacote</th><th>Código</th>${temMb ? '<th>Megas (MB)</th>' : ''}${cab}<th>Ativo</th><th></th></tr>
+    ${lista.map(lin).join('')}
+  </table></div>`;
+  }).join('')}
+  <h2 style="margin:22px 0 0;font-size:20px">Novo pacote</h2>
+  <div class="addpkg">
+    <div><label for="nNome">Nome</label><input id="nNome" placeholder="10GB"></div>
+    <div><label for="nCat">Tipo</label><select id="nCat" style="width:100%;padding:12px;border:1.5px solid var(--line);border-radius:var(--radius);background:#fff">${CATS.map(c => `<option>${c}</option>`).join('')}</select></div>
+    <div><label for="nCod">Código no grupo</label><input id="nCod" placeholder="10gb"></div>
+    <div><label for="nMb">Megas (MB)</label><input id="nMb" type="number" min="1" placeholder="1GB = 1024"></div>
+    <div><label for="nPreco">Preço (MT)</label><input id="nPreco" type="number" min="0"></div>
+    <div><label for="nCusto">Custo (MT)</label><input id="nCusto" type="number" min="0"></div>
+    <div><label for="nOper">Custo na operadora (MT)</label><input id="nOper" type="number" min="0" placeholder="opcional"></div>
+    <div><label for="nSaldo">Saldo necessário (MT)</label><input id="nSaldo" type="number" min="0" placeholder="opcional"></div>
+    <button class="btn" id="addPkg">Adicionar</button>
+  </div>
+  <p class="hint">O código é o que o cliente escreve no grupo, em minúsculas e sem espaços (por exemplo 5gb). O bot usa-o para reconhecer o pacote.</p>`;
+  $('#bGbBtn').onclick = async () => {
+    const venda = parseFloat($('#bVenda').value), compra = parseFloat($('#bGb').value);
+    if (!um || !(Number(um.preco) > 0)) return alert('Crie primeiro um pacote Diário de 1024 MB com preço.');
+    if (!(venda > 0) || !(compra > 0)) return alert('Os dois preços têm de ser maiores que zero.');
+    const f = venda / Number(um.preco);
+    const novos = pacotes.filter(p => p.megas && !p.saldo_gasto && ['Diária', '2 dias'].includes(p.categoria || 'Diária'))
+      .map(p => ({ p, preco: Math.round(p.preco * f), custo: Math.round(p.megas / 1024 * compra * 100) / 100 }));
+    if (!confirm('Novos preços:\n' + novos.map(n => `${n.p.categoria || 'Diária'} ${n.p.nome}: ${n.p.preco} → ${n.preco} MT (custo ${n.custo})`).join('\n'))) return;
+    const rs = await Promise.all(novos.map(n => sb.from('pacotes').update({ preco: n.preco, custo: n.custo }).eq('id', n.p.id)));
+    const falha = rs.find(r => r.error); if (falha) return alert('Erro: ' + falha.error.message);
+    if (falhou(await sb.from('config').upsert({ chave: 'custo_10gb', valor: String(compra * 10) }))) return;
+    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Preço de 1GB', detalhe: `venda ${venda}, compra ${compra}` });
+    cfgGb = String(compra * 10); await refresh(); render();
+  };
+  v.querySelectorAll('tr[data-id]').forEach(tr => tr.querySelectorAll('[data-f=preco],[data-f=custo]').forEach(i => i.oninput = () => {
+    const l = +tr.querySelector('[data-f=preco]').value - +tr.querySelector('[data-f=custo]').value, c = tr.querySelector('.luc');
+    c.textContent = mt(l); c.classList.toggle('neg', l < 0);
+  }));
+  v.querySelectorAll('[data-pkgcat]').forEach(b => b.onclick = () => { pkgCat = b.dataset.pkgcat; render(); });
+  $('#bSaldoBtn').onclick = async () => {
+    const tabela = pacotes.filter(p => p.categoria === 'Saldo' && Number(p.custo) > 0).sort((a, b) => a.preco - b.preco);
+    const lista = pacotes.filter(p => p.saldo_gasto);
+    if (!tabela.length) return alert('Não há custos na tabela de Saldo.');
+    if (!lista.length) return alert('Nenhum pacote tem "Saldo necessário" preenchido.');
+    if (!confirm(`Recalcular o custo de ${lista.length} pacotes pelo preço a que compra o saldo?`)) return;
+    const taxa = x => { const r = [...tabela].reverse().find(t => t.preco <= x) || tabela[0]; return Number(r.custo) / Number(r.preco); };
+    const rs = await Promise.all(lista.map(p => sb.from('pacotes').update({ custo: Math.round(Number(p.saldo_gasto) * taxa(Number(p.saldo_gasto)) * 100) / 100 }).eq('id', p.id)));
+    const falha = rs.find(r => r.error); if (falha) return alert('Erro: ' + falha.error.message);
+    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Custos pelo saldo', detalhe: lista.length + ' pacotes' });
+    refresh();
+  };
+  v.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => {
+    const tr = b.closest('tr'), g = f => tr.querySelector(`[data-f=${f}]`);
+    const campos = { nome: g('nome').value.trim(), preco: +g('preco').value, custo: +g('custo').value, ativo: g('ativo').checked };
+    if (g('megas')?.value) campos.megas = +g('megas').value;
+    ['saldo_gasto', 'custo_operadora'].forEach(f => { const el = g(f); if (el) campos[f] = el.value === '' ? null : +el.value; });
+    const { error } = await sb.from('pacotes').update(campos).eq('id', tr.dataset.id);
+    if (error) return alert('Erro: ' + error.message);
+    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Pacote alterado', detalhe: g('nome').value });
+    b.textContent = 'Guardado'; setTimeout(() => b.textContent = 'Guardar', 1200); refresh();
+  });
+  $('#addPkg').onclick = async () => {
+    const nome = $('#nNome').value.trim(), codigo = $('#nCod').value.trim().toLowerCase().replace(/\s+/g, '');
+    if (!nome || !codigo || $('#nPreco').value === '') return alert('Preencha o nome, o código e o preço.');
+    const mb = +$('#nMb').value || 0;
+    if (['Diária', '2 dias'].includes($('#nCat').value) && !mb) return alert('Preencha os megas do pacote.');
+    const { error } = await sb.from('pacotes').insert({ ...(mb ? { megas: mb } : {}), nome, codigo, categoria: $('#nCat').value, saldo_gasto: $('#nSaldo').value === '' ? null : +$('#nSaldo').value, custo_operadora: $('#nOper').value === '' ? null : +$('#nOper').value, preco: +$('#nPreco').value, custo: +($('#nCusto').value || 0) });
+    if (error) return alert(error.code === '23505' ? 'Já existe um pacote com esse código.' : 'Erro: ' + error.message);
+    await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Pacote criado', detalhe: nome });
+    refresh().then(render);
+  };
+}
+</script>
+</body>
+</html>
