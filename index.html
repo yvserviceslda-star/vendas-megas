@@ -241,6 +241,12 @@ dialog .msgs{height:40vh}
   #side{z-index:8}#app.aberto #veu{z-index:7}
   #chatMsgs{height:calc(100dvh - 390px)}
 }
+.inicio{background:radial-gradient(circle at 10% 0,#d7171f40,transparent 45%),radial-gradient(circle at 100% 30%,#7b2ff733,transparent 45%),radial-gradient(circle at 30% 100%,#ff8a0026,transparent 50%);border-radius:20px;padding:16px}
+.inicio .card{margin-top:14px;text-align:left}
+.inicio .megas{border-color:#2ec4b6}.megas .total{display:block;font:400 48px 'Bebas Neue',Impact,sans-serif;color:#2ec4b6}
+.inicio .festa{border-color:#ffb703}.festa progress{width:100%;height:14px;accent-color:#ffb703}
+#jArea{position:relative;height:170px;display:flex;align-items:center;justify-content:center}
+#jAlvo{position:absolute;font-size:30px;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(135deg,#ffb703,#d7171f);cursor:pointer;touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -1188,6 +1194,8 @@ function renderInicio(v){
     <div class="relogio" id="iHora"></div><div class="dia" id="iDia"></div>
     <p class="ola">Bem-vindo à equipa da YV.Services. Bom trabalho!</p>
     <div class="duas"><button class="tile" id="iPend"></button><button class="tile" id="iChat"></button></div>
+    <div id="iEquipa"></div><div id="iPodio"></div>
+    <div class="card jogo"><h3>⚡ Apanha o mega</h3><p class="hint" id="jInfo"></p><div id="jArea"><button id="jAlvo" class="hidden" aria-label="Apanhar">📶</button><button class="btn" id="jIr">Jogar 15 segundos</button></div></div>
     <div class="opcoes"><button class="btn small ghost" id="iTema"></button><button class="btn small ghost" id="iSom"></button><button class="btn small ghost hidden" id="iApp">📲 Instalar no telemóvel</button></div>
   </section>`;
   $('#iPend').onclick = () => ir('pend'); $('#iChat').onclick = () => ir('chat');
@@ -1197,8 +1205,47 @@ function renderInicio(v){
   $('#iSom').onclick = () => { guardar('yv_som', comSom() ? 'nao' : 'sim'); render(); setTimeout(tocar, 50); };
   $('#iApp').classList.toggle('hidden', !instalar);
   $('#iApp').onclick = async () => { await instalar.prompt(); instalar = null; $('#iApp').classList.add('hidden'); };
-  relogio(); inicioNumeros();
+  relogio(); inicioNumeros(); jogo();
 }
+// Megas da equipa (só ADM) e pódio do dia
+function extrasInicio(){
+  if (!$('#iPodio')) return;
+  const h = hojeIni(), conta = {};
+  pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= h).forEach(o => { const q = nome(o.tratado_por || '—'); conta[q] = (conta[q] || 0) + 1; });
+  const top = Object.entries(conta).sort((a, b) => b[1] - a[1]), feitos = top.reduce((a, x) => a + x[1], 0), meta = 20;
+  $('#iPodio').innerHTML = `<div class="card festa"><h3>🏆 Missão do dia: ${meta} envios</h3>
+    <progress max="${meta}" value="${Math.min(feitos, meta)}"></progress><p>${feitos >= meta ? '🎉 Missão cumprida, equipa!' : `Faltam ${meta - feitos}. Vamos! 💪`}</p>
+    ${top.slice(0, 3).map(([q, n], i) => `<div class="mov"><span>${['🥇', '🥈', '🥉'][i]} ${esc(q)}</span><span>${n}</span></div>`).join('')}</div>`;
+  if (!adm) { $('#iEquipa').innerHTML = ''; return; }
+  const m = {};
+  cartoesEstado().filter(c => c.ativo).forEach(c => { const x = m[c.associado || 'sem dono'] ||= { mb: 0, fim: 0 }; x.mb += c.restante; if (c.fim && (!x.fim || c.fim < x.fim)) x.fim = c.fim; });
+  const total = Object.values(m).reduce((a, x) => a + x.mb, 0);
+  $('#iEquipa').innerHTML = `<div class="card megas"><h3>📶 Megas da equipa</h3><b class="total">${gbTxt(total)}</b>
+    ${Object.entries(m).map(([q, x]) => `<div class="mov"><span>${esc(nome(q))}${x.fim ? ` · expira em ${Math.max(0, Math.floor((x.fim - Date.now()) / 3600000))} h` : ''}</span><span>${gbTxt(x.mb)}</span></div>`).join('') || '<p class="hint">Nenhum cartão ativo.</p>'}</div>`;
+}
+setInterval(extrasInicio, 5000);
+
+let jTempo = null;
+function jogo(){
+  clearInterval(jTempo);
+  const alvo = $('#jAlvo'), ir = $('#jIr'), info = $('#jInfo');
+  const recorde = () => Number(localStorage.getItem('yv_recorde') || 0);
+  let pontos = 0, resta = 0;
+  const mover = () => { alvo.style.left = Math.random() * 80 + '%'; alvo.style.top = Math.random() * 70 + '%'; };
+  const mostrar = () => info.textContent = `${resta} s · ${pontos} pontos`;
+  info.textContent = `Toque no 📶 o máximo de vezes. O seu recorde: ${recorde()}`;
+  alvo.onclick = () => { pontos++; mover(); mostrar(); };
+  ir.onclick = () => {
+    pontos = 0; resta = 15; ir.classList.add('hidden'); alvo.classList.remove('hidden'); mover(); mostrar();
+    jTempo = setInterval(() => {
+      if (--resta > 0) return mostrar();
+      clearInterval(jTempo); alvo.classList.add('hidden'); ir.classList.remove('hidden');
+      const novo = pontos > recorde(); if (novo) localStorage.setItem('yv_recorde', pontos);
+      info.textContent = novo ? `🎉 Novo recorde: ${pontos}!` : `Fez ${pontos}. Recorde: ${recorde()}`;
+    }, 1000);
+  };
+}
+
 function relogio(){
   if (!$('#iHora')) return;
   const d = new Date(), h = d.getHours();
@@ -1209,6 +1256,7 @@ function relogio(){
 setInterval(relogio, 1000);
 function inicioNumeros(){
   if (!$('#iPend')) return;
+  extrasInicio();
   const n = porLer().length;
   $('#iPend').className = 'tile' + (pend.length ? ' alerta' : '');
   $('#iPend').innerHTML = `<b>${pend.length}</b><span>por enviar</span>`;
