@@ -166,7 +166,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=dash]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/%3E%3C/svg%3E')}
 #side [data-tab=pend]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 21l21-9L2 3v7l15 2-15 2z"/%3E%3C/svg%3E')}
 #side [data-tab=done]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5l4 2-1 2-5-3V7z"/%3E%3C/svg%3E')}
-#side [data-tab=perfil],#side [data-tab=acesso],#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
+#side [data-tab=perfil],#side [data-tab=rel],#side [data-tab=acesso],#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
 #side [data-tab=cart]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 5h20v4H2zM2 11h20v8H2z"/%3E%3C/svg%3E')}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
@@ -177,6 +177,12 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
 .tile b{display:block;font:400 30px 'Bebas Neue',Impact,sans-serif}.tile span{color:var(--muted);font-size:14px}
 .chartbox{height:230px!important}.kpi .num{font-size:30px}
 @media(max-width:600px){.hojeRow{grid-template-columns:1fr 1fr}.hojeRow .tile:first-child{grid-column:1/-1}}
+#sino{margin-left:auto;position:relative;background:none;border:0;font-size:20px;cursor:pointer}header #logout{margin-left:0}
+#sinoN{position:absolute;top:-4px;right:-6px;background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px}
+#avatar{width:36px;height:36px;border-radius:50%;object-fit:cover}
+.kpi,.stat{border:1px solid var(--line)!important}
+.card,.tile{animation:surge .25s ease-out}@keyframes surge{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.card,.tile{animation:none}}
 </style>
 </head>
 <body>
@@ -195,10 +201,11 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
 </section>
 
 <div id="app" class="hidden">
-  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button></nav></aside><div id="veu"></div>
+  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button><button role="tab" data-tab="rel" aria-selected="false" title="Relatórios">Relatórios</button></nav></aside><div id="veu"></div>
   <header>
     <button id="menu" aria-label="Abrir ou recolher o menu">☰</button>
     <div><b>Vendas de Megas</b> <span id="who"></span></div>
+    <button id="sino" aria-label="Notificações">🔔<b id="sinoN" class="hidden"></b></button><img id="avatar" alt="" class="hidden">
     <button id="logout">Sair</button>
   </header>
   <main>
@@ -302,7 +309,7 @@ async function tudo(consulta){
 function start(){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = nome(user.email);
-  sb.from('perfis').select('nome').eq('email', user.email.toLowerCase()).then(r => { if (r.data?.[0]?.nome) $('#who').textContent = r.data[0].nome; });
+  sb.from('perfis').select('nome,foto').eq('email', user.email.toLowerCase()).then(r => { if (r.data?.[0]?.nome) $('#who').textContent = r.data[0].nome; if (r.data?.[0]?.foto) { $('#avatar').src = r.data[0].foto; $('#avatar').classList.remove('hidden'); } });
   sinal(); clearInterval(timer3); timer3 = setInterval(sinal, 30000);
   carregarHist().then(refresh); clearInterval(timer); clearInterval(timer2); timer = setInterval(refresh, 5000); timer2 = setInterval(carregarHist, 60000);
 }
@@ -319,7 +326,7 @@ async function refresh(){
   if (p.error || k.error) return avisar('Sem ligação à base de dados: os dados podem estar desatualizados. ' + (p.error || k.error).message);
   if ($('#falhas').textContent.startsWith('Sem ligação')) avisar('');
   pend = p.data; pacotes = k.data; pedidos = [...pend, ...hist];
-  stats(); verExpiracao(); verAdminEBot();
+  stats(); sino(); verExpiracao(); verAdminEBot();
   const nb = document.querySelector('[data-tab=pend]');
   if (nb) nb.textContent = 'Por enviar' + (pend.length ? ` (${pend.length})` : '');
   const aEscrever = $('#view').contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
@@ -344,7 +351,7 @@ async function carregarHist(){
   if (e) avisar('Não foi possível carregar alguns dados: ' + e.message);
   else if ($('#falhas').textContent.startsWith('Não foi')) avisar('');
 }
-function curSig(){ return tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+function curSig(){ return tab === 'rel' ? 'rel' : tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
 
 function stats(){
   const pend = pedidos.filter(o => o.estado === 'pendente');
@@ -397,6 +404,7 @@ function render(){
   if (tab === 'defs') { renderDefs(v); return cartaoDemora(v); }
   if (tab === 'perfil') return renderPerfil(v);
   if (tab === 'acesso') return renderAcessos(v);
+  if (tab === 'rel') return renderRel(v);
   if (!$('#lista')) {
     v.innerHTML = `<div class="filtros"><input id="q" type="search" inputmode="tel" placeholder="Pesquisar por número" aria-label="Pesquisar por número" value="${esc(q)}">
       <select id="est" aria-label="Estado"><option value="">Todos os estados</option><option value="enviado">Enviados</option><option value="cancelado">Cancelados</option></select></div><div id="lista"></div>`;
@@ -682,8 +690,8 @@ let adm = true;
 async function verAdminEBot(){
   const [a, b] = await Promise.all([sb.from('administradores').select('nome'), sb.from('config').select('valor').eq('chave', 'bot_vivo')]);
   if (!a.error) adm = !a.data.length || a.data.some(x => x.nome.toLowerCase() === nome(user.email).toLowerCase());
-  document.querySelectorAll('#side [data-tab=pkg], #side [data-tab=defs], #side [data-tab=acesso]').forEach(x => x.classList.toggle('hidden', !adm));
-  if (!adm && ['pkg', 'defs', 'acesso'].includes(tab)) $('#side [data-tab=dash]').click();
+  document.querySelectorAll('#side [data-tab=pkg], #side [data-tab=defs], #side [data-tab=acesso], #side [data-tab=rel]').forEach(x => x.classList.toggle('hidden', !adm));
+  if (!adm && ['pkg', 'defs', 'acesso', 'rel'].includes(tab)) $('#side [data-tab=dash]').click();
   if (b.error) return;
   const visto = b.data[0]?.valor, parado = visto && Date.now() - new Date(visto) > 3 * 60000;
   $('#botOff').classList.toggle('hidden', !parado);
@@ -785,6 +793,62 @@ async function renderAcessos(v){
   v.innerHTML = `<div class="card"><h3 style="margin-top:0">No site agora: ${agora.length}</h3><p>${agora.map(esc).join(', ') || 'Ninguém'}</p></div>
     <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Entradas e saídas</h3><div style="overflow-x:auto"><table><tr><th>Membro</th><th>Aparelho</th><th>Entrou</th><th>Saiu</th></tr>
     ${r.data.map(s => `<tr><td>${esc(quem(s.email))}</td><td>${esc(s.aparelho)}</td><td>${quando(s.entrou)}</td><td>${online(s) ? 'No site' : quando(s.saiu || s.visto)}</td></tr>`).join('')}</table></div></div>`;
+}
+
+// ----- notificações -----
+const lidoK = () => 'yv_lido_' + user.email;
+const naoLidas = () => { const t = Number(localStorage.getItem(lidoK()) || 0); return pend.filter(o => +new Date(o.criado_em) > t); };
+function sino(){ const n = naoLidas().length; $('#sinoN').textContent = n; $('#sinoN').classList.toggle('hidden', !n); }
+$('#sino').onclick = () => {
+  const d = $('#dlg');
+  d.oncancel = null;
+  d.innerHTML = `<h3 style="margin-top:0">Pedidos por enviar (${pend.length})</h3>
+    ${pend.slice().reverse().map(o => `<div class="mov"><span>${naoLidas().includes(o) ? '● ' : ''}${quando(o.criado_em)} · ${esc(o.numero_cliente || 'sem número')} · ${esc(o.pacote_nome || '?')}${o.pagamento_ref && !o.confirmado ? ' · pagamento por confirmar' : ''}</span></div>`).join('') || '<p class="hint">Nada por enviar.</p>'}
+    <div class="row2"><button class="btn" id="nVer">Abrir pedidos</button><button class="btn ghost" id="nLido">Marcar como lidas</button></div>`;
+  const lido = () => { localStorage.setItem(lidoK(), Date.now()); sino(); d.close(); };
+  $('#nLido').onclick = lido;
+  $('#nVer').onclick = () => { lido(); $('#side [data-tab=pend]').click(); };
+  d.showModal();
+};
+
+// ----- relatórios -----
+let mesRel = new Date().toLocaleDateString('sv-SE').slice(0, 7);
+const mesDe = d => new Date(d).toLocaleDateString('sv-SE').slice(0, 7);
+function renderRel(v){
+  const todos = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em);
+  const env = todos.filter(o => !mesRel || mesDe(o.tratado_em) === mesRel);
+  const desp = Object.entries(cfg).filter(([k, x]) => k.startsWith('despesa_') && x).map(([k, x]) => ({ k, ...JSON.parse(x) }))
+    .filter(d => !mesRel || d.data.startsWith(mesRel));
+  const soma = (l, f) => l.reduce((a, x) => a + Number(f(x) || 0), 0);
+  const receita = soma(env, o => o.preco), custo = soma(env, o => o.custo), gasto = soma(desp, d => d.valor), lucro = receita - custo - gasto;
+  const cli = {}; env.forEach(o => { if (o.numero_cliente) cli[o.numero_cliente] = (cli[o.numero_cliente] || 0) + 1; });
+  const antigos = new Set(todos.filter(o => mesRel && mesDe(o.tratado_em) < mesRel).map(o => o.numero_cliente));
+  const nums = Object.keys(cli), recorrentes = nums.filter(n => antigos.has(n) || cli[n] > 1).length;
+  const meses = {}; todos.forEach(o => { const m = meses[mesDe(o.tratado_em)] ||= [0, 0]; m[0] += Number(o.preco || 0); m[1] += Number(o.preco || 0) - Number(o.custo || 0); });
+  const meta = Number(cfg.meta_mensal || 0), pct = meta ? Math.round(receita / meta * 100) : 0;
+  const tile = (n, t) => `<div class="tile"><b>${n}</b><span>${t}</span></div>`;
+  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rCsv">Exportar para Excel</button></div>
+    <div class="hojeRow">${tile(mt(receita), 'receita')}${tile(mt(gasto), 'outras despesas')}${tile(mt(lucro), 'lucro líquido')}
+      ${tile((receita ? Math.round(lucro / receita * 100) : 0) + '%', 'margem')}${tile(nums.length, `clientes · ${nums.length - recorrentes} novos, ${recorrentes} recorrentes`)}${tile(gbTxt(soma(env, megasDe)), 'megas vendidos')}</div>
+    <div class="card"><h3>Meta mensal</h3>${meta && mesRel ? `<p>${mt(receita)} de ${mt(meta)} (${pct}%)</p><progress max="100" value="${Math.min(pct, 100)}" style="width:100%;accent-color:var(--red)"></progress>` : ''}<button class="btn small ghost" id="rMeta">Definir meta</button></div>
+    <div class="card" style="margin-top:14px"><h3>Clientes mais frequentes</h3>${Object.entries(cli).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => `<div class="mov"><span>${esc(cfg['cliente_nome_' + n] || n)}</span><span>${q} compras</span></div>`).join('') || '<p class="hint">Sem vendas neste período.</p>'}</div>
+    <div class="card" style="margin-top:14px"><h3>Despesas</h3><p class="hint">Só outras despesas (internet, transporte…). O custo dos megas já está descontado.</p>
+      ${desp.map(d => `<div class="mov"><span>${esc(d.data)} · ${esc(d.nome)}</span><span>${mt(d.valor)} <button class="x" data-x="${d.k}" aria-label="Apagar">✕</button></span></div>`).join('')}<button class="btn small" id="rDesp">Adicionar despesa</button></div>
+    <div class="card" style="margin-top:14px"><h3>Resumo por mês</h3><table><tr><th>Mês</th><th>Receita</th><th>Lucro bruto</th></tr>${Object.entries(meses).sort().reverse().map(([m, x]) => `<tr><td>${m}</td><td>${mt(x[0])}</td><td>${mt(x[1])}</td></tr>`).join('')}</table></div>`;
+  const gravar = async (chave, valor) => { if (falhou(await sb.from('config').upsert({ chave, valor }))) return; cfg[chave] = valor; render(); };
+  $('#rMes').onchange = e => { mesRel = e.target.value; render(); };
+  $('#rTudo').onclick = () => { mesRel = ''; render(); };
+  $('#rMeta').onclick = () => { const t = prompt('Meta de vendas do mês (MT):', meta || ''); if (t !== null) gravar('meta_mensal', String(Math.max(0, Number(t) || 0))); };
+  $('#rDesp').onclick = () => { const n = prompt('Descrição da despesa:'); if (!n) return; const q = Number((prompt('Valor (MT):') || '').replace(',', '.'));
+    if (q > 0) gravar('despesa_' + Date.now(), JSON.stringify({ nome: n, valor: q, data: new Date().toLocaleDateString('sv-SE') })); else alert('Valor inválido.'); };
+  v.querySelectorAll('[data-x]').forEach(b => b.onclick = () => confirm('Apagar esta despesa?') && gravar(b.dataset.x, ''));
+  $('#rCsv').onclick = () => {
+    const cel = x => `"${String(x ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const linhas = [['Data', 'Número', 'Pacote', 'Preço', 'Custo', 'Membro'], ...env.map(o => [quando(o.tratado_em), o.numero_cliente, o.pacote_nome, o.preco, o.custo, o.tratado_por])];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map(l => l.map(cel).join(';')).join('\n')], { type: 'text/csv' }));
+    a.download = `vendas-${mesRel || 'tudo'}.csv`; a.click();
+  };
 }
 
 function renderPainel(v){
