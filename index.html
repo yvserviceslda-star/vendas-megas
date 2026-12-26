@@ -171,6 +171,12 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filtros input{flex:1;min-width:180px}.filtros select{padding:12px;border:1.5px solid var(--line);border-radius:var(--radius)}
+.hojeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;text-align:left;color:var(--ink);font:inherit}
+button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(--wait-bg)}
+.tile b{display:block;font:400 30px 'Bebas Neue',Impact,sans-serif}.tile span{color:var(--muted);font-size:14px}
+.chartbox{height:230px!important}.kpi .num{font-size:30px}
+@media(max-width:600px){.hojeRow{grid-template-columns:1fr 1fr}.hojeRow .tile:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -378,6 +384,7 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 function render(){
   const v = $('#view');
   Object.values(charts).forEach(c => c.destroy()); charts = {}; lastSig = curSig();
+  $('.stats').classList.toggle('hidden', tab === 'dash');
   if (tab === 'dash') return renderPainel(v);
   if (tab === 'cli') return renderClientes(v);
   if (tab === 'cart') return renderCartoes(v);
@@ -619,7 +626,11 @@ function resumoHoje(){
   const hoje = entre(h), ontem = soma(entre(o, h)), total = soma(hoje);
   const mb = hoje.reduce((a, x) => a + Number(pacotes.find(p => p.id === x.pacote_id)?.megas || 0), 0);
   const dif = ontem ? Math.round((total - ontem) / ontem * 100) : null;
-  return `<p class="hint" style="margin:0 0 14px">Hoje: <b>${gbTxt(mb)}</b> enviados · vendas ${mt(total)}, ontem ${mt(ontem)}${dif === null ? '' : ` (${dif >= 0 ? '+' : ''}${dif}%)`}</p>`;
+  const seta = dif === null ? 'sem vendas ontem para comparar' : `${dif >= 0 ? '▲' : '▼'} ${Math.abs(dif)}% face a ontem (${mt(ontem)})`;
+  return `<div class="hojeRow">
+    <button class="tile${pend.length ? ' alerta' : ''}" onclick="document.querySelector('#side [data-tab=pend]').click()"><b>${pend.length}</b><span>${pend.length ? 'por enviar · tocar para ver' : 'nada por enviar'}</span></button>
+    <div class="tile"><b>${gbTxt(mb)}</b><span>megas enviados hoje</span></div>
+    <div class="tile"><b>${mt(total)}</b><span>${seta}</span></div></div>`;
 }
 
 // Avisa 3 horas antes de os megas do próprio cartão expirarem
@@ -750,14 +761,13 @@ function renderPainel(v){
   const rec = env.reduce((a, o) => a + Number(o.preco || 0), 0);
   const luc = rec - env.reduce((a, o) => a + Number(o.custo || 0), 0);
   const chip = (k, t) => `<button class="chip" data-per="${k}" aria-pressed="${per === k}">${t}</button>`;
-  v.innerHTML = `<div class="chips">${chip('hoje','Hoje')}${chip('7','7 dias')}${chip('30','30 dias')}${chip('tudo','Tudo')}${catF ? `<button class="chip filtro" data-limpar>${esc(catF)} ✕</button>` : ''}</div>
+  v.innerHTML = `${resumoHoje()}<div class="chips">${chip('hoje','Hoje')}${chip('7','7 dias')}${chip('30','30 dias')}${chip('tudo','Tudo')}${catF ? `<button class="chip filtro" data-limpar>${esc(catF)} ✕</button>` : ''}</div>
   <div class="kpis">
     <div class="kpi red"><div class="num">${mt(rec)}</div><small>vendas</small></div>
     <div class="kpi"><div class="num">${mt(luc)}</div><small>lucro</small></div>
     <div class="kpi"><div class="num">${env.length}</div><small>pedidos enviados</small></div>
     <div class="kpi"><div class="num">${mt(env.length ? Math.round(rec / env.length) : 0)}</div><small>média por pedido</small></div>
   </div>
-  ${resumoHoje()}
   <div class="grid">
     <div class="card wide"><h3>Vendas e lucro</h3><div class="chartbox"><canvas id="cVendas"></canvas></div></div>
     <div class="card"><h3>Vendas por tipo (toque para filtrar)</h3><div class="chartbox"><canvas id="cTipo"></canvas></div></div>
