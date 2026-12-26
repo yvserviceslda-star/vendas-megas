@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vendas de Megas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#141416">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('yv_tema')==='claro'?'claro':'escuro'}catch(e){document.documentElement.dataset.tema='escuro'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Bebas+Neue&display=swap" rel="stylesheet">
@@ -43,7 +48,7 @@ input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:var(-
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--ink);color:#fff;border-bottom:4px solid var(--red)}
 header b{font-size:22px}
 header span{font-size:14px;opacity:.75}
-header button{background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:8px;padding:6px 12px}
+header button{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 12px}
 main{max-width:860px;margin:0 auto;padding:20px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
 .stat{background:var(--surface);border-radius:var(--radius);padding:12px 14px;border:1px solid var(--line)}
@@ -125,29 +130,31 @@ td input.wide{width:100%;min-width:110px}
 @media (prefers-reduced-motion:no-preference){.btn{transition:transform .1s}.btn:active{transform:scale(.97)}}
 
 /* ===== Tema Gestão ===== */
-:root{--bg:#0e0e10;--surface:#1a1a1d;--ink:#f4f4f4;--muted:#a2a2a8;--line:#303035;--red:#d7171f;--wait:#d7171f;--wait-bg:#2b1215;--ok:#f4f4f4;--ok-bg:#303035;--radius:14px;color-scheme:dark}
+:root{--bg:#0e0e10;--surface:#1a1a1d;--ink:#f4f4f4;--muted:#a2a2a8;--line:#303035;--red:#d7171f;--wait:#d7171f;--wait-bg:#2b1215;--ok:#f4f4f4;--ok-bg:#303035;--radius:14px;color-scheme:dark;--barra:#141416;--campo:#121214;--verde:#7fd99a}
+:root[data-tema=claro]{--bg:#f4f4f6;--surface:#fff;--ink:#151517;--muted:#5d5d65;--line:#dedee3;--wait-bg:#fdeaea;--ok:#151517;--ok-bg:#e9e9ee;color-scheme:light;--barra:#fff;--campo:#fff;--verde:#146c30}
+:root[data-tema=claro] :is(.stat,.kpi,.card,.order){box-shadow:0 3px 10px #0000000f}
 body{font-family:Barlow,system-ui,sans-serif}
 h1,h2,.num,header b,.logo{font-family:'Bebas Neue',Impact,sans-serif;font-style:normal;font-weight:400;letter-spacing:.03em}
 .btn,.btn.ok{background:var(--red);color:#fff;transition:filter .15s,transform .15s}.btn:hover:not(:disabled){filter:brightness(1.18)}
 .btn.ghost{background:transparent;color:var(--ink)}
-header{background:#141416;justify-content:flex-start;position:sticky;top:0;z-index:4;border-bottom:2px solid var(--red)}header #logout{margin-left:auto}
+header{background:var(--barra);color:var(--ink);justify-content:flex-start;position:sticky;top:0;z-index:4;border-bottom:2px solid var(--red)}header #logout{margin-left:auto}
 #menu{font-size:20px;line-height:1}
-footer{background:#141416}
+footer{background:var(--barra);color:var(--muted)}footer small{color:var(--muted)}
 .stat,.kpi,.card,.order{box-shadow:0 6px 18px #0006}
 .stat .num,.kpi .num{font-size:36px}
 .kpi.red{background:linear-gradient(135deg,#d7171f,#7d0a10)}
 .order{border-left-color:var(--red)}.order.done{border-left-color:#777}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-.tag.bad{background:#303035;color:var(--muted)}.pago{color:#7fd99a}
-input,select,textarea,.bulk select,#nCat{background:#121214!important;color:var(--ink)}
+.tag.bad{background:var(--ok-bg);color:var(--muted)}.pago{color:var(--verde)}
+input,select,textarea,.bulk select,#nCat{background:var(--campo)!important;color:var(--ink)}
 dialog{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
-#side{position:fixed;inset:0 auto 0 0;width:230px;background:#141416;border-right:1px solid var(--line);padding:16px 10px;overflow-y:auto;z-index:6;transition:width .2s,transform .2s}
+#side{position:fixed;inset:0 auto 0 0;width:230px;background:var(--barra);border-right:1px solid var(--line);padding:16px 10px;overflow-y:auto;z-index:6;transition:width .2s,transform .2s}
 .logo{font-size:32px;color:var(--red);padding:0 10px 8px}.logo span{color:var(--ink)}
 #side nav{display:flex;flex-direction:column;flex-wrap:nowrap;gap:3px;border:0;margin:0}
 #side nav p{margin:14px 10px 4px;font-size:13px;color:var(--muted)}
 #side nav button{display:flex;align-items:center;gap:12px;text-align:left;border:0;margin:0;border-radius:10px;padding:11px 12px;white-space:nowrap}
 #side nav button::before{content:"";flex:0 0 20px;height:20px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
-#side nav button:hover{background:#242428;color:var(--ink)}
+#side nav button:hover{background:var(--ok-bg);color:var(--ink)}
 #side nav button[aria-selected=true]{background:var(--red);color:#fff}
 #app header,#app main{margin-left:230px}main{max-width:1100px;margin-right:auto;margin-top:0}
 body:has(#app:not(.hidden)) footer{margin-left:230px}
@@ -183,6 +190,57 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
 .kpi,.stat{border:1px solid var(--line)!important}
 .card,.tile{animation:surge .25s ease-out}@keyframes surge{from{opacity:0;transform:translateY(4px)}}
 @media(prefers-reduced-motion:reduce){.card,.tile{animation:none}}
+
+/* ===== Início, cartões de pedido, chat, avisos ===== */
+#side [data-tab=inicio]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/%3E%3C/svg%3E')}
+#side [data-tab=chat]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 4h18v13H9l-6 4z"/%3E%3C/svg%3E')}
+.inicio{max-width:520px;margin:3vh auto;text-align:center;animation:surge .3s ease-out}
+.inicio h2{font-size:34px;margin:0}
+.inicio .relogio{font:400 clamp(64px,20vw,108px)/1 'Bebas Neue',Impact,sans-serif;margin:18px 0 0;font-variant-numeric:tabular-nums}
+.inicio .dia{color:var(--muted);font-size:18px}.inicio .dia::first-letter{text-transform:uppercase}
+.inicio .ola{margin:18px auto 22px;max-width:360px;color:var(--muted)}
+.inicio .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.inicio .duas .tile{text-align:center}
+.inicio .opcoes{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.ico{font-style:normal}
+.order{border-radius:16px;animation:surge .25s ease-out}
+.order .num{grid-column:auto}
+.linhaNum{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.copiar{min-height:40px}
+.etiqueta{display:inline-block;border-radius:99px;padding:3px 11px;font-size:13px;font-weight:700;margin-bottom:6px}
+.etiqueta.pago{background:#1f7a3d;color:#fff;margin-top:0}
+.etiqueta.falta{background:#f2b705;color:#1b1500}
+.etiqueta.enviado{background:var(--ok-bg);color:var(--ink)}
+.etiqueta.neutro{border:1px solid var(--line);color:var(--muted)}
+.order .notas{grid-column:1/-1;justify-self:start}
+#toasts{position:fixed;right:12px;top:70px;z-index:50;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100% - 24px));pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);border-radius:12px;padding:11px 15px;font-weight:600;box-shadow:0 8px 24px #0005;animation:surge .2s ease-out}
+.toast.mau{background:var(--red);color:#fff}
+.msgs{display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+#chatMsgs{height:calc(100dvh - 330px);min-height:260px}
+dialog .msgs{height:40vh}
+.balao{align-self:flex-start;max-width:85%;background:var(--ok-bg);border-radius:14px 14px 14px 4px;padding:8px 12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.balao.meu{align-self:flex-end;background:var(--red);color:#fff;border-radius:14px 14px 4px 14px}
+.balao small{display:block;opacity:.75;font-size:12px;white-space:normal}
+.balao .x{background:none;border:0;color:inherit;padding:0 0 0 8px;opacity:.8}
+.escrever{display:flex;gap:8px;margin-top:8px}.escrever input{flex:1;min-width:0}
+.podio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:end;text-align:center;margin-bottom:6px}
+.podio div{background:var(--ok-bg);border-radius:12px 12px 0 0;padding:10px 4px;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.podio div b{display:block;font:400 24px 'Bebas Neue',Impact,sans-serif}
+.podio .p1{background:var(--red);color:#fff;min-height:140px}.podio .p2{min-height:115px}.podio .p3{min-height:100px}
+.medalha{font-size:28px;display:block}
+#baixo{display:none}
+.bola{background:var(--red);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;font-weight:700}
+@media(max-width:800px){
+  #baixo{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--barra);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  #baixo button{position:relative;background:none;border:0;border-radius:12px;padding:6px 2px;font-size:12px;font-weight:600;color:var(--muted)}
+  #baixo button i{display:block;font-style:normal;font-size:20px}
+  #baixo button[aria-current=true]{color:var(--red)}
+  #baixo .bola{position:absolute;top:2px;left:calc(50% + 6px)}
+  body:has(#app:not(.hidden)){padding-bottom:68px}
+  #side{z-index:8}#app.aberto #veu{z-index:7}
+  #chatMsgs{height:calc(100dvh - 390px)}
+}
 </style>
 </head>
 <body>
@@ -201,7 +259,7 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
 </section>
 
 <div id="app" class="hidden">
-  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="dash" aria-selected="true" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button><button role="tab" data-tab="rel" aria-selected="false" title="Relatórios">Relatórios</button></nav></aside><div id="veu"></div>
+  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="inicio" aria-selected="true" title="Início">Início</button><button role="tab" data-tab="chat" aria-selected="false" title="Chat da equipa">Chat da equipa</button><button role="tab" data-tab="dash" aria-selected="false" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button><button role="tab" data-tab="rel" aria-selected="false" title="Relatórios">Relatórios</button></nav></aside><div id="veu"></div>
   <header>
     <button id="menu" aria-label="Abrir ou recolher o menu">☰</button>
     <div><b>Vendas de Megas</b> <span id="who"></span></div>
@@ -212,7 +270,7 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
     <p class="warn hidden" id="falhas" role="alert"></p>
     <p class="warn hidden" id="botOff" role="alert"></p>
     <div class="card hidden" id="expira" role="alert" style="border-color:var(--red);margin-bottom:12px"><div id="expiraTxt"></div><button class="btn small hidden" id="ativarAviso" style="margin-top:8px">Ativar notificações</button></div>
-    <div class="stats">
+    <div class="stats hidden">
       <div class="stat wait"><div class="num" id="stPend">0</div><small>por enviar</small></div>
       <div class="stat"><div class="num" id="stHoje">0</div><small>enviados hoje</small></div>
       <div class="stat"><div class="num" id="stMt">0 MT</div><small id="stLucro">lucro hoje: 0 MT</small></div>
@@ -220,7 +278,16 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
     
     <div id="view"></div>
   </main>
+  <div id="baixo">
+    <button data-ir="inicio" aria-current="true"><i>🏠</i>Início</button>
+    <button data-ir="pend"><i>📤</i>Por enviar<b class="bola hidden" id="bPend"></b></button>
+    <button data-ir="chat"><i>💬</i>Chat<b class="bola hidden" id="bChat"></b></button>
+    <button data-ir="cli"><i>👥</i>Clientes</button>
+    <button data-ir="mais"><i>☰</i>Mais</button>
+  </div>
 </div>
+
+<div id="toasts" role="status" aria-live="polite"></div>
 
 <footer>
   <p>A YV.services oferece soluções de conectividade e serviços digitais, proporcionando acesso fácil, rápido e acessível ao mundo digital.</p>
@@ -238,7 +305,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
-let user = null, tab = 'dash', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], cartaoAtivo = '', cfg = {}, cliQ = '', q = '', est = '', charts = {};
+let user = null, tab = 'inicio', pedidos = [], pacotes = [], pend = [], hist = [], cfgGb = '', timer = null, timer2 = null, lastSig = '', per = 'hoje', catF = null, pkgCat = '', cartoes = [], cartMov = [], cartaoAtivo = '', cfg = {}, cliQ = '', q = '', est = '', charts = {};
 // Textos usados pelo bot quando ainda não escolheu outros (iguais aos do ficheiro definicoes.js)
 const PADRAO = {"bot_msg_recibo":"📥 *COMPROVATIVO RECEBIDO* {cliente}\n━━━━━━━━━━━━━━\n💰 Valor: *{valor} MT* ({metodo})\n📦 Pacote: *{pacote}*\n📲 Número: *{numero}*\n━━━━━━━━━━━━━━\n⏳ Aguarde a confirmação do ADM.\n💙 *YV.Services*","bot_msg_envio":"✅ *COMPRA CONFIRMADA* {cliente}\n━━━━━━━━━━━━━━\n📦 Pacote: *{pacote}*\n📲 Enviado para: *{numero}*\n🏆 Nesta contagem já comprou: *{total}*\n━━━━━━━━━━━━━━\n🙏 Obrigado por comprar na\n💙 *YV.Services*\n_Conectividade fácil, rápida e acessível._","bot_msg_fora":"🌙 Estamos fora do horário de atendimento ({abre} - {fecha}). O seu pedido será tratado quando abrirmos.","bot_hora_abre":"","bot_hora_fecha":"","bot_adm_numeros":""};
 const VALIDADE = 24 * 3600000;
@@ -309,12 +376,13 @@ async function tudo(consulta){
 function start(){
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = nome(user.email);
-  sb.from('perfis').select('nome,foto').eq('email', user.email.toLowerCase()).then(r => { if (r.data?.[0]?.nome) $('#who').textContent = r.data[0].nome; if (r.data?.[0]?.foto) { $('#avatar').src = r.data[0].foto; $('#avatar').classList.remove('hidden'); } });
+  meuNome = nome(user.email); vistos = null; msgs = []; chatErro = false; carregarChat();
+  sb.from('perfis').select('nome,foto').eq('email', user.email.toLowerCase()).then(r => { if (r.data?.[0]?.nome) { $('#who').textContent = meuNome = r.data[0].nome; if (tab === 'inicio') render(); } if (r.data?.[0]?.foto) { $('#avatar').src = r.data[0].foto; $('#avatar').classList.remove('hidden'); } });
   sinal(); clearInterval(timer3); timer3 = setInterval(sinal, 30000);
   carregarHist().then(refresh); clearInterval(timer); clearInterval(timer2); timer = setInterval(refresh, 5000); timer2 = setInterval(carregarHist, 60000);
 }
 function stop(){
-  clearInterval(timer); clearInterval(timer2); clearInterval(timer3); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+  clearInterval(timer); clearInterval(timer2); clearInterval(timer3); msgs = []; $('#view').innerHTML = ''; lastSig = ''; if ($('#dlg').open) $('#dlg').close(); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
 }
 
 // ----- dados -----
@@ -326,9 +394,10 @@ async function refresh(){
   if (p.error || k.error) return avisar('Sem ligação à base de dados: os dados podem estar desatualizados. ' + (p.error || k.error).message);
   if ($('#falhas').textContent.startsWith('Sem ligação')) avisar('');
   pend = p.data; pacotes = k.data; pedidos = [...pend, ...hist];
-  stats(); sino(); verExpiracao(); verAdminEBot();
+  stats(); sino(); verExpiracao(); verAdminEBot(); novidades(); carregarChat();
   const nb = document.querySelector('[data-tab=pend]');
   if (nb) nb.textContent = 'Por enviar' + (pend.length ? ` (${pend.length})` : '');
+  bola('#bPend', pend.length); if (tab === 'inicio') inicioNumeros();
   const aEscrever = $('#view').contains(document.activeElement) && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName);
   if (!aEscrever && !$('#view details[open]') && (tab === 'pend' || tab === 'done' || curSig() !== lastSig)) render();
 }
@@ -351,7 +420,7 @@ async function carregarHist(){
   if (e) avisar('Não foi possível carregar alguns dados: ' + e.message);
   else if ($('#falhas').textContent.startsWith('Não foi')) avisar('');
 }
-function curSig(){ return tab === 'rel' ? 'rel' : tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+function curSig(){ return tab === 'inicio' || tab === 'chat' ? tab : tab === 'rel' ? 'rel' : tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
 
 function stats(){
   const pend = pedidos.filter(o => o.estado === 'pendente');
@@ -380,7 +449,8 @@ async function tratar(id, estado){
     if (m.error) alert('Marcado como enviado, mas não foi possível registar no cartão: ' + m.error.message);
   }
   if (!data.length) alert('Este pedido já foi tratado por outra pessoa.');
-  else await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: estado === 'enviado' ? 'Enviado' : 'Cancelado', detalhe: `${o.pacote_nome || ''} para ${o.numero_cliente}` });
+  else toast(estado === 'enviado' ? 'Pedido marcado como enviado' : 'Pedido cancelado');
+  if (data.length) await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: estado === 'enviado' ? 'Enviado' : 'Cancelado', detalhe: `${o.pacote_nome || ''} para ${o.numero_cliente}` });
   await carregarHist(); refresh();
 }
 
@@ -396,7 +466,10 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 function render(){
   const v = $('#view');
   Object.values(charts).forEach(c => c.destroy()); charts = {}; lastSig = curSig();
-  $('.stats').classList.toggle('hidden', tab === 'dash');
+  $('.stats').classList.toggle('hidden', ['dash', 'inicio', 'chat'].includes(tab));
+  document.querySelectorAll('#baixo [data-ir]').forEach(b => b.setAttribute('aria-current', b.dataset.ir === tab));
+  if (tab === 'inicio') return renderInicio(v);
+  if (tab === 'chat') return renderChat(v);
   if (tab === 'dash') return renderPainel(v);
   if (tab === 'cli') return renderClientes(v);
   if (tab === 'cart') return renderCartoes(v);
@@ -415,18 +488,20 @@ function render(){
   const L = $('#lista');
   const lista = (tab === 'pend' ? pend : hist.filter(o => !est || o.estado === est)).filter(o => !q || String(o.numero_cliente || '').includes(q)).slice(0, 100);
   if (!lista.length){
+    delete L.dataset.h;
     L.innerHTML = `<div class="empty">${q || (est && tab === 'done') ? 'Nenhum pedido encontrado.' : tab === 'pend' ? 'Nenhum pedido à espera. Quando alguém pedir no grupo, aparece aqui.' : 'Ainda não há pedidos tratados.'}</div>`;
     return;
   }
-  L.innerHTML = lista.map(o => {
+  const html = lista.map(o => {
     const pend = o.estado === 'pendente';
     const falta = pend && (!o.numero_cliente || (!o.pacote_id && o.opcoes?.length));
     return `<article class="order ${o.estado === 'enviado' ? 'done' : o.estado === 'cancelado' ? 'cancel' : ''}">
       <div>
-        <button class="num" data-copy="${esc(o.numero_cliente || '')}" title="Copiar número">${esc(o.numero_cliente || 'Falta o número')}</button>
+        ${etiqueta(o)}
+        <div class="linhaNum"><button class="num" data-copy="${esc(o.numero_cliente || '')}" title="Copiar número">${esc(o.numero_cliente || 'Falta o número')}</button>${o.numero_cliente ? `<button class="btn small ghost copiar" data-copy="${esc(o.numero_cliente)}">📋 Copiar número</button>` : ''}</div>
         <div class="meta"><b>${esc(o.pacote_nome || 'Pacote não identificado')}</b>${o.categoria ? ' (' + esc(o.categoria) + ')' : ''} · ${mt(o.preco)} · ${pend ? atras(o.criado_em) : quando(o.tratado_em || o.criado_em)}</div>
         ${o.pagamento_ref ? `<div class="meta">${esc(o.pagamento_metodo || '')} · ${mt(o.pagamento_valor)} · ref. <b>${esc(o.pagamento_ref)}</b> · ${esc(o.pagamento_data || '')}</div>` : ''}
-        ${o.pagamento_ref ? (o.confirmado ? '<div class="pago">✓ Pagamento confirmado pelo SMS</div>' : pend ? '<div class="warn">Pagamento ainda não confirmado</div>' : '') : ''}
+        ${o.pagamento_ref && o.confirmado ? '<div class="pago">✓ Pagamento confirmado pelo SMS</div>' : ''}
         ${pend && o.alerta ? `<div class="warn">${esc(o.alerta)}</div>` : ''}
         ${pend && SEM_TXUNA.includes(o.categoria) ? '<div class="warn">Confirme que o cliente não tem Txuna Crédito.</div>' : ''}
         ${pend ? '' : `<div class="meta"><span class="tag ${o.estado === 'cancelado' ? 'bad' : ''}">${o.estado === 'enviado' ? 'Enviado' : 'Cancelado'}</span> por ${esc(o.tratado_por || '—')}</div>`}
@@ -436,8 +511,12 @@ function render(){
         <button class="btn ghost small" data-no="${o.id}">Cancelar</button></div>` : ''}
       ${o.estado === 'enviado' && o.mensagem_original === MANUAL && o.tratado_por === nome(user.email) ? `<div class="actions"><button class="btn ghost small" data-anular="${o.id}">Anular</button></div>` : ''}
       ${o.mensagem_original ? `<div class="msg">${esc(o.mensagem_original)}</div>` : ''}
+      <button class="btn small ghost notas" data-notas="${esc(o.id)}">📝 Notas${nNotas(o.id) ? ` (${nNotas(o.id)})` : ''}</button>
     </article>`;
   }).join('');
+  if (L.dataset.h === html) return;
+  L.dataset.h = html; L.innerHTML = html;
+  v.querySelectorAll('[data-notas]').forEach(b => b.onclick = () => abrirNotas(b.dataset.notas));
   v.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => tratar(b.dataset.ok, 'enviado'));
   v.querySelectorAll('[data-no]').forEach(b => b.onclick = () => tratar(b.dataset.no, 'cancelado'));
   v.querySelectorAll('[data-anular]').forEach(b => b.onclick = async () => {
@@ -446,7 +525,7 @@ function render(){
     if (falhou(await sb.from('pedidos').update({ estado: 'cancelado' }).eq('id', b.dataset.anular))) return;
     await carregarHist(); stats(); render();
   });
-  v.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); b.style.opacity = .4; setTimeout(() => b.style.opacity = 1, 300); });
+  v.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Número copiado: ' + b.dataset.copy); } catch { toast('Não foi possível copiar.', true); } });
 }
 
 const gbTxt = mb => Number(mb) >= 1024 ? Number((mb / 1024).toFixed(2)) + ' GB' : Math.round(mb) + ' MB';
@@ -501,7 +580,7 @@ async function usarCartao(id){
 }
 
 function renderClientes(v){
-  v.innerHTML = `<input id="cliQ" type="search" placeholder="Pesquisar por nome ou número" aria-label="Pesquisar cliente" value="${esc(cliQ)}"><div id="cliList" style="margin-top:12px"></div>`;
+  v.innerHTML = `${podio()}<input id="cliQ" type="search" placeholder="Pesquisar por nome ou número" aria-label="Pesquisar cliente" value="${esc(cliQ)}"><div id="cliList" style="margin-top:12px"></div>`;
   const nomeCli = n => cfg['cliente_nome_' + n] || '';
   const pintar = () => {
     const m = {}, mes = Date.now() - 30 * 86400000, termo = cliQ.trim().toLowerCase();
@@ -643,7 +722,7 @@ function resumoHoje(){
   const seta = dif === null ? 'sem vendas ontem para comparar' : `${dif >= 0 ? '▲' : '▼'} ${Math.abs(dif)}% face a ontem (${mt(ontem)})`;
   return `<div class="hojeRow">
     <button class="tile${pend.length ? ' alerta' : ''}" onclick="document.querySelector('#side [data-tab=pend]').click()"><b>${pend.length}</b><span>${pend.length ? 'por enviar · tocar para ver' : 'nada por enviar'}</span></button>
-    <div class="tile"><b>${gbTxt(mb)}</b><span>megas enviados hoje</span></div>
+    <div class="tile"><b>${gbTxt(mb)}</b><span>megas enviados hoje · ${hoje.length} ${hoje.length === 1 ? 'venda' : 'vendas'}</span></div>
     <div class="tile"><b>${mt(total)}</b><span>${seta}</span></div></div>`;
 }
 
@@ -877,7 +956,8 @@ function renderPainel(v){
   </div>`;
   v.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { per = b.dataset.per; render(); });
   v.querySelector('[data-limpar]')?.addEventListener('click', () => { catF = null; render(); });
-  if (window.Chart) { Chart.defaults.color = '#a2a2a8'; Chart.defaults.borderColor = '#303035'; }
+  const claro = document.documentElement.dataset.tema === 'claro';
+  if (window.Chart) { Chart.defaults.color = claro ? '#5d5d65' : '#a2a2a8'; Chart.defaults.borderColor = claro ? '#dedee3' : '#303035'; }
   if (!window.Chart) { v.insertAdjacentHTML('beforeend', '<p class="hint">Não foi possível carregar os gráficos. Verifique a internet.</p>'); return; }
   const chave = d => per === 'hoje' ? String(d.getHours()).padStart(2, '0') + 'h' : d.toLocaleDateString('pt-PT', {day:'2-digit', month:'2-digit'});
   const dias = {};
@@ -888,11 +968,11 @@ function renderPainel(v){
   const ks = Object.keys(dias);
   charts.v = new Chart($('#cVendas'), { type:'bar', data:{ labels:ks, datasets:[
     { label:'Vendas (MT)', data:ks.map(k => dias[k].v), backgroundColor:'#c8141c', borderRadius:6 },
-    { label:'Lucro (MT)', type:'line', data:ks.map(k => dias[k].l), borderColor:'#f4f4f4', backgroundColor:'#f4f4f4', tension:.3 }
+    { label:'Lucro (MT)', type:'line', data:ks.map(k => dias[k].l), borderColor:claro ? '#151517' : '#f4f4f4', backgroundColor:claro ? '#151517' : '#f4f4f4', tension:.3 }
   ] }, options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, scales:{y:{beginAtZero:true}} } });
   const tipos = Object.keys(porTipo);
   charts.t = new Chart($('#cTipo'), { type:'doughnut', data:{ labels:tipos, datasets:[{ data:tipos.map(t => porTipo[t]),
-    backgroundColor:tipos.map(t => CORES[Math.max(0, CATS.indexOf(t))]), borderColor:tipos.map(t => t === catF ? '#c8141c' : '#1a1a1d'), borderWidth:3 }] },
+    backgroundColor:tipos.map(t => { const c = CORES[Math.max(0, CATS.indexOf(t))]; return claro && c === '#f4f4f4' ? '#2b2b30' : c; }), borderColor:tipos.map(t => t === catF ? '#c8141c' : claro ? '#fff' : '#1a1a1d'), borderWidth:3 }] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}},
       onClick:(e, els) => { if (els.length) { const t = tipos[els[0].index]; catF = catF === t ? null : t; render(); } } } });
   const q = {}; env.forEach(o => { const k = o.pacote_nome || '?'; q[k] = (q[k] || 0) + 1; });
@@ -1054,6 +1134,177 @@ function renderPkg(v){
     await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Pacote criado', detalhe: nome });
     refresh().then(render);
   };
+}
+// ----- tema, avisos no canto e som -----
+const guardado = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const caixaToasts = $('#toasts');
+function toast(t, mau){
+  const c = caixaToasts, dono = document.querySelector('dialog[open]') || document.body; // por cima das janelas abertas
+  if (c.parentNode !== dono) dono.appendChild(c);
+  const d = document.createElement('div'); d.className = 'toast' + (mau ? ' mau' : ''); d.textContent = t; c.appendChild(d);
+  setTimeout(() => d.remove(), Math.max(mau ? 7000 : 3500, t.length * 70));
+}
+window.alert = t => toast(t, /erro|não|nenhum|inválid|falt|já /i.test(t));
+function mudarTema(){
+  const t = document.documentElement.dataset.tema === 'claro' ? 'escuro' : 'claro';
+  document.documentElement.dataset.tema = t; guardar('yv_tema', t);
+  document.querySelector('meta[name=theme-color]').content = t === 'claro' ? '#ffffff' : '#141416';
+  if (user) render();
+}
+let audio = null;
+const comSom = () => guardado('yv_som') !== 'nao';
+// os navegadores só deixam tocar som depois de um toque no ecrã
+addEventListener('pointerdown', () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch {} });
+function tocar(){
+  if (!comSom() || !audio) return;
+  [880, 1175].forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .16;
+    o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .15);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .16);
+  });
+}
+let vistos = null; // id -> pagamento confirmado?
+function novidades(){
+  const agora = new Map(pend.map(o => [o.id, !!o.confirmado]));
+  if (vistos) {
+    const novos = pend.filter(o => !vistos.has(o.id)), pagos = pend.filter(o => o.confirmado && vistos.get(o.id) === false);
+    novos.forEach(o => toast(`Novo pedido: ${o.numero_cliente || 'sem número'} · ${o.pacote_nome || '?'}`));
+    pagos.forEach(o => toast(`Pagamento confirmado: ${o.numero_cliente || 'sem número'} · ${mt(o.preco)}`));
+    if (novos.length || pagos.length) tocar();
+  }
+  vistos = agora;
+}
+function etiqueta(o){
+  const [c, t] = o.estado === 'enviado' ? ['enviado', 'Enviado'] : o.estado === 'cancelado' ? ['neutro', 'Cancelado']
+    : o.confirmado ? ['pago', '✓ Pago'] : o.pagamento_ref ? ['falta', 'Por confirmar'] : ['neutro', 'Sem comprovativo'];
+  return `<span class="etiqueta ${c}">${t}</span>`;
+}
+
+// ----- página inicial -----
+function renderInicio(v){
+  v.innerHTML = `<section class="inicio">
+    <h2 id="iOla"></h2>
+    <div class="relogio" id="iHora"></div><div class="dia" id="iDia"></div>
+    <p class="ola">Bem-vindo à equipa da YV.Services. Bom trabalho!</p>
+    <div class="duas"><button class="tile" id="iPend"></button><button class="tile" id="iChat"></button></div>
+    <div class="opcoes"><button class="btn small ghost" id="iTema"></button><button class="btn small ghost" id="iSom"></button><button class="btn small ghost hidden" id="iApp">📲 Instalar no telemóvel</button></div>
+  </section>`;
+  $('#iPend').onclick = () => ir('pend'); $('#iChat').onclick = () => ir('chat');
+  $('#iTema').textContent = document.documentElement.dataset.tema === 'claro' ? '🌙 Tema escuro' : '☀️ Tema claro';
+  $('#iTema').onclick = mudarTema;
+  $('#iSom').textContent = comSom() ? '🔔 Som ligado' : '🔕 Som desligado';
+  $('#iSom').onclick = () => { guardar('yv_som', comSom() ? 'nao' : 'sim'); render(); setTimeout(tocar, 50); };
+  $('#iApp').classList.toggle('hidden', !instalar);
+  $('#iApp').onclick = async () => { await instalar.prompt(); instalar = null; $('#iApp').classList.add('hidden'); };
+  relogio(); inicioNumeros();
+}
+function relogio(){
+  if (!$('#iHora')) return;
+  const d = new Date(), h = d.getHours();
+  $('#iOla').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${meuNome}!`;
+  $('#iHora').textContent = d.toLocaleTimeString('pt-PT');
+  $('#iDia').textContent = d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+setInterval(relogio, 1000);
+function inicioNumeros(){
+  if (!$('#iPend')) return;
+  const n = porLer().length;
+  $('#iPend').className = 'tile' + (pend.length ? ' alerta' : '');
+  $('#iPend').innerHTML = `<b>${pend.length}</b><span>por enviar</span>`;
+  $('#iChat').innerHTML = `<b>💬 ${n || ''}</b><span>${n ? (n === 1 ? 'mensagem nova' : 'mensagens novas') : 'chat da equipa'}</span>`;
+}
+let instalar = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('#iApp')?.classList.remove('hidden'); });
+
+// ----- menu em baixo (telemóvel) -----
+const ir = t => $(`#side [data-tab=${t}]`).click();
+const bola = (s, n) => { $(s).textContent = n > 99 ? '99+' : n; $(s).classList.toggle('hidden', !n); };
+document.querySelectorAll('#baixo [data-ir]').forEach(b => b.onclick = () => b.dataset.ir === 'mais' ? $('#app').classList.toggle('aberto') : ir(b.dataset.ir));
+
+// ----- chat da equipa e notas -----
+let msgs = [], meuNome = '', chatErro = false, aLerChat = false, cargaCompleta = 0, notasAbertas = null;
+const lidoChat = () => 'yv_chat_' + user.email;
+const geral = () => msgs.filter(m => !m.pedido_id);
+const minha = m => m.autor_email === user.email.toLowerCase();
+const porLer = () => geral().filter(m => m.id > Number(guardado(lidoChat()) || 0) && !minha(m));
+const nNotas = id => msgs.filter(m => m.pedido_id === String(id)).length;
+async function carregarChat(){
+  if (!user || aLerChat) return;
+  aLerChat = true;
+  try {
+    // tudo de novo a cada minuto (para refletir mensagens apagadas); no resto, só as novas
+    const completa = Date.now() - cargaCompleta > 60000 || !msgs.length;
+    const ultimo = completa ? 0 : msgs[msgs.length - 1].id;
+    const r = await sb.from('chat_mensagens').select('*').gt('id', ultimo).order('id', { ascending: false }).limit(500);
+    chatErro = !!r.error;
+    if (r.error) return pintarChat();
+    const primeira = !cargaCompleta, antigo = msgs.length ? msgs[msgs.length - 1].id : 0;
+    const vindas = r.data.slice().reverse();
+    if (completa) { msgs = vindas; cargaCompleta = Date.now(); } else msgs = msgs.concat(vindas.filter(m => m.id > antigo));
+    const novas = msgs.filter(m => m.id > antigo && !minha(m));
+    if (!primeira && novas.length) { tocar(); if (tab !== 'chat') toast(`💬 ${novas[novas.length - 1].autor}: ${novas[novas.length - 1].texto.slice(0, 60)}`); }
+    pintarChat();
+  } finally { aLerChat = false; }
+}
+setInterval(() => { if (user && (tab === 'chat' || notasAbertas)) carregarChat(); }, 3000);
+const balao = m => `<div class="balao${minha(m) ? ' meu' : ''}"><small>${esc(m.autor)} · ${quando(m.criado_em)}${minha(m) ? `<button class="x" data-apagar="${m.id}" aria-label="Apagar mensagem">✕</button>` : ''}</small>${esc(m.texto)}</div>`;
+function lista(el, itens, vazio){
+  const html = chatErro ? '<div class="empty">Falta executar o chat.sql no Supabase (ou não há ligação).</div>' : itens.map(balao).join('') || `<div class="empty">${vazio}</div>`;
+  if (el.dataset.h === html) return;
+  const noFim = !el.dataset.h || el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+  el.dataset.h = html; el.innerHTML = html;
+  if (noFim) el.scrollTop = el.scrollHeight;
+  el.querySelectorAll('[data-apagar]').forEach(b => b.onclick = async () => {
+    if (!confirm('Apagar esta mensagem?')) return;
+    if (falhou(await sb.from('chat_mensagens').delete().eq('id', b.dataset.apagar))) return;
+    msgs = msgs.filter(m => String(m.id) !== b.dataset.apagar); pintarChat();
+  });
+}
+function pintarChat(){
+  if (!user) return;
+  if ($('#chatMsgs')) {
+    lista($('#chatMsgs'), geral(), 'Ainda não há mensagens. Diga olá à equipa.');
+    if (!document.hidden && geral().length) guardar(lidoChat(), geral()[geral().length - 1].id);
+  }
+  if (notasAbertas && $('#notaMsgs')) lista($('#notaMsgs'), msgs.filter(m => m.pedido_id === notasAbertas), 'Sem notas neste pedido.');
+  bola('#bChat', porLer().length);
+  const t = $('#side [data-tab=chat]'); t.textContent = 'Chat da equipa' + (porLer().length ? ` (${porLer().length})` : '');
+  inicioNumeros();
+}
+async function enviarMsg(input, pedido){
+  const texto = input.value.trim(); if (!texto) return;
+  input.value = '';
+  const r = await sb.from('chat_mensagens').insert({ autor: meuNome.slice(0, 60), texto, pedido_id: pedido });
+  if (r.error) { input.value = texto; return toast('Erro: ' + r.error.message, true); }
+  while (aLerChat) await new Promise(f => setTimeout(f, 100));
+  await carregarChat();
+}
+const caixaEscrever = (id, dica) => `<form class="escrever" id="${id}"><input maxlength="1000" placeholder="${dica}" aria-label="${dica}" autocomplete="off"><button class="btn">Enviar</button></form>`;
+function renderChat(v){
+  v.innerHTML = `<h2 class="sec">Chat da equipa</h2><div class="msgs" id="chatMsgs"></div>${caixaEscrever('chatForm', 'Escreva uma mensagem')}`;
+  $('#chatForm').onsubmit = e => { e.preventDefault(); enviarMsg(e.target.querySelector('input'), null); };
+  pintarChat();
+}
+function abrirNotas(id){
+  const o = pedidos.find(x => String(x.id) === id), d = $('#dlg');
+  notasAbertas = id; d.oncancel = null;
+  d.innerHTML = `<h3 style="margin:0 0 8px">Notas · ${esc(o?.numero_cliente || 'sem número')}</h3><div class="msgs" id="notaMsgs"></div>${caixaEscrever('notaForm', 'Ex.: cliente mudou o número')}<div class="row2"><button class="btn ghost" id="notaFim">Fechar</button></div>`;
+  $('#notaForm').onsubmit = e => { e.preventDefault(); enviarMsg(e.target.querySelector('input'), id); };
+  $('#notaFim').onclick = () => d.close();
+  d.showModal(); pintarChat();
+}
+$('#dlg').addEventListener('close', () => { notasAbertas = null; document.body.appendChild(caixaToasts); if (user && (tab === 'pend' || tab === 'done')) render(); });
+
+// ----- top clientes do mês -----
+function podio(){
+  const mes = mesDe(Date.now()), m = {};
+  pedidos.filter(o => o.estado === 'enviado' && o.numero_cliente && o.tratado_em && mesDe(o.tratado_em) === mes)
+    .forEach(o => { m[o.numero_cliente] = (m[o.numero_cliente] || 0) + megasDe(o); });
+  const top = Object.entries(m).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const lugar = i => top[i] ? `<div class="p${i + 1}"><span class="medalha">${'🥇🥈🥉'.match(/./gu)[i]}</span>${esc(cfg['cliente_nome_' + top[i][0]] || top[i][0])}<b>${gbTxt(top[i][1])}</b></div>` : '<div class="p' + (i + 1) + '">—</div>';
+  return `<div class="card" style="margin-bottom:14px"><h3>🏆 Top clientes de ${new Date().toLocaleDateString('pt-PT', { month: 'long' })}</h3>
+    ${top.length ? `<div class="podio">${lugar(1)}${lugar(0)}${lugar(2)}</div>` : '<p class="hint">Ainda não há megas vendidos este mês.</p>'}</div>`;
 }
 </script>
 </body>
