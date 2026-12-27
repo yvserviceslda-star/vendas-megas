@@ -194,14 +194,23 @@ button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(-
 /* ===== Início, cartões de pedido, chat, avisos ===== */
 #side [data-tab=inicio]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/%3E%3C/svg%3E')}
 #side [data-tab=chat]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 4h18v13H9l-6 4z"/%3E%3C/svg%3E')}
-.inicio{max-width:520px;margin:3vh auto;text-align:center;animation:surge .3s ease-out}
-.inicio h2{font-size:34px;margin:0}
-.inicio .relogio{font:400 clamp(64px,20vw,108px)/1 'Bebas Neue',Impact,sans-serif;margin:18px 0 0;font-variant-numeric:tabular-nums}
-.inicio .dia{color:var(--muted);font-size:18px}.inicio .dia::first-letter{text-transform:uppercase}
-.inicio .ola{margin:18px auto 22px;max-width:360px;color:var(--muted)}
-.inicio .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.inicio .duas .tile{text-align:center}
-.inicio .opcoes{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.inicio{max-width:560px;margin:0 auto;text-align:center;animation:surge .3s ease-out;display:flex;flex-direction:column;gap:12px}
+.heroi{background:radial-gradient(120% 130% at 100% 0,#e2232b,#8d0d13 55%,#3a0609);color:#fff;border-radius:24px;padding:22px 16px 18px;box-shadow:0 14px 34px #d7171f40}
+.inicio h2{font-size:30px;margin:0}
+.inicio .relogio{font:400 clamp(72px,24vw,120px)/1 'Bebas Neue',Impact,sans-serif;margin-top:10px;font-variant-numeric:tabular-nums;display:flex;justify-content:center;align-items:flex-start}
+.relogio small{font-size:.28em;opacity:.7;margin:.25em 0 0 .25em;min-width:2ch;text-align:left}
+.inicio .dia{font-size:17px;opacity:.85}.inicio .dia::first-letter{text-transform:uppercase}
+.inicio .ola{margin:12px auto 0;max-width:360px;opacity:.8;font-size:15px}
+.inicio .tres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inicio .tres .tile{text-align:center;padding:12px 4px;border-radius:16px;min-width:0}
+.inicio .tres .tile b{font-size:28px}.inicio .tres .tile span{font-size:13px}
+.meusCartoes{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;color:var(--ink)}
+.meusCartoes strong{display:block;margin-bottom:8px}
+.meusCartoes .linha{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.meusCartoes .linha b{font-weight:700}.meusCartoes .fim{color:var(--red);font-weight:700}
+.meusCartoes .dots{margin:6px 0 12px}.meusCartoes .dots i{flex:1;height:8px;border-radius:3px;background:var(--line)}.meusCartoes .dots i.on{background:var(--red)}
+.meusCartoes .nada{display:block;color:var(--muted);font-size:13px}
+.inicio .opcoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .ico{font-style:normal}
 .order{border-radius:16px;animation:surge .25s ease-out}
 .order .num{grid-column:auto}
@@ -240,25 +249,6 @@ dialog .msgs{height:40vh}
   body:has(#app:not(.hidden)){padding-bottom:68px}
   #side{z-index:8}#app.aberto #veu{z-index:7}
   #chatMsgs{height:calc(100dvh - 390px)}
-}
-.inicio{background:radial-gradient(circle at 10% 0,#d7171f40,transparent 45%),radial-gradient(circle at 100% 30%,#7b2ff733,transparent 45%),radial-gradient(circle at 30% 100%,#ff8a0026,transparent 50%);border-radius:20px;padding:16px}
-.inicio .card{margin-top:14px;text-align:left}
-.inicio .megas{border-color:#2ec4b6}.megas .total{display:block;font:400 48px 'Bebas Neue',Impact,sans-serif;color:#2ec4b6}
-.inicio .festa{border-color:#ffb703}.festa progress{width:100%;height:14px;accent-color:#ffb703}
-#jArea{position:relative;height:170px;display:flex;align-items:center;justify-content:center}
-#jAlvo{position:absolute;font-size:30px;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(135deg,#ffb703,#d7171f);cursor:pointer;touch-action:manipulation}
-.inicio{background:none!important;max-width:860px;margin:0 auto;padding:0}
-.inicio .megas,.inicio .festa{border-color:var(--line)}.megas .total{color:var(--ink);font-size:40px}.inicio h3{margin-top:0}
-.inicio h2{margin-bottom:0}.inicio .relogio{font-size:44px}
-.grelha{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
-.festa progress{accent-color:var(--red)}
-#folha{display:none}
-@media print{
- body>*:not(#folha){display:none!important}
- html,body{background:#fff!important;color:#000!important;height:auto}
- #folha{display:block!important;padding:0;font-size:12px}#folha h1,#folha h2{color:#000;margin:14px 0 6px}
- #folha table{width:100%;border-collapse:collapse}#folha th,#folha td{border:1px solid #999;padding:4px 6px;text-align:left;color:#000}
- @page{margin:14mm}
 }
 </style>
 </head>
@@ -553,18 +543,19 @@ const gbTxt = mb => Number(mb) >= 1024 ? Number((mb / 1024).toFixed(2)) + ' GB' 
 function cartoesEstado(){
   return cartoes.map(c => {
     const movs = cartMov.filter(m => m.cartao_id === c.id);
-    let lotes = [], cic = { rec: 0, uso: 0, transf: 0 };
+    let lotes = [], cic = { rec: 0, uso: 0 };
     const validos = t => lotes.filter(l => l.fim > t && l.mb > 0);
     const soma = t => validos(t).reduce((a, l) => a + l.mb, 0);
     [...movs].sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em)).forEach(m => {
       let mb = Number(m.megas); const t = +new Date(m.criado_em);
-      if (m.tipo === 'carga') { cic = { rec: soma(t) + mb, uso: 0, transf: 0 }; lotes.push({ mb, fim: t + VALIDADE }); return; }
-      cic.uso += mb; cic.transf++;
+      if (m.tipo === 'carga') { cic = { rec: soma(t) + mb, uso: 0 }; lotes.push({ mb, fim: t + VALIDADE }); return; }
+      cic.uso += mb;
       validos(t).forEach(l => { const x = Math.min(l.mb, mb); l.mb -= x; mb -= x; });
     });
     const agora = Date.now(), vivos = validos(agora);
     return { ...c, restante: soma(agora), fim: vivos.length ? Math.min(...vivos.map(l => l.fim)) : 0,
-      expirado: lotes.length > 0 && lotes.every(l => l.fim <= agora), rec: cic.rec, uso: cic.uso, transf: cic.transf, movs,
+      expirado: lotes.length > 0 && lotes.every(l => l.fim <= agora), rec: cic.rec, uso: cic.uso, movs,
+      transf: movs.filter(m => m.tipo !== 'carga' && new Date(m.criado_em) >= hojeIni()).length, // conta só as de hoje
       perdidos: lotes.filter(l => l.fim <= agora && l.mb > 0) };
   });
 }
@@ -574,7 +565,7 @@ function escolherCartao(o, mb){
   if (!lista.length || !mb) return Promise.resolve(null);
   const at = lista.find(c => c.id === cartaoAtivo);
   if (at && at.transf < at.limite_transf && at.restante >= mb) return Promise.resolve(at.id);
-  const nota = at ? `<p class="warn" style="margin:8px 0 0">O cartão ${esc(at.nome)} ${at.transf >= at.limite_transf ? 'chegou ao limite de transferências' : 'não tem megas suficientes'}. Escolha o próximo.</p>` : '';
+  const nota = at ? `<p class="warn" style="margin:8px 0 0">O cartão ${esc(at.nome)} ${at.transf >= at.limite_transf ? 'já fez todas as transferências de hoje' : 'não tem megas suficientes'}. Escolha o próximo.</p>` : '';
     const opc = c => {
     const ok = c.transf < c.limite_transf && c.restante >= mb;
     return `<option value="${c.id}" ${ok ? '' : 'disabled'}>${esc(c.nome)}${c.associado ? ' · ' + esc(c.associado) : ''}: restam ${gbTxt(c.restante)}, ${c.transf}/${c.limite_transf} transf.${ok ? '' : ' (indisponível)'}</option>`;
@@ -641,7 +632,7 @@ function renderCartoes(v){
       <div class="meta${c.expirado || (c.fim && c.fim - Date.now() < 3 * 3600000) ? ' warn' : ''}">${prazo(c)}</div>
       <div class="meta">Recebeu ${gbTxt(c.rec)} · usou ${gbTxt(c.uso)}</div>
       <div class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<b class="${i < c.transf ? 'on' : ''}"></b>`).join('')}</div>
-      <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências${cheio ? ' · limite atingido' : ''}</div>
+      <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências hoje${cheio ? ' · recomeçam à 0h' : ''}</div>
       <div class="row2"><button class="btn small" data-carga>Carregar megas</button>${c.ativo ? '<button class="btn small ok" data-manual>Nova transferência</button>' : ''}${c.ativo && c.id !== cartaoAtivo ? '<button class="btn small ghost" data-usar>Usar este</button>' : ''}<button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
       <details><summary>Histórico</summary>${c.movs.slice().reverse().map(m => `<div class="mov"><span>${m.tipo === 'carga' ? '+' : '−'} ${gbTxt(m.megas)} · ${quando(m.criado_em)} · ${esc(m.por || '')}</span><span><button class="x" data-ed="${m.id}" aria-label="Editar megas">✎</button><button class="x" data-del="${m.id}" aria-label="Apagar movimento">✕</button></span></div>`).join('') || '<p class="hint">Sem movimentos.</p>'}</details>
     </article>`;
@@ -650,10 +641,10 @@ function renderCartoes(v){
   <div class="formcart">
     <div><label for="cNome">Nome</label><input id="cNome" placeholder="Cartão 1"></div>
     <div><label for="cNum">Número do cartão</label><input id="cNum" placeholder="84..."></div>
-        <div><label for="cLim">Transferências</label><input id="cLim" type="number" min="1" value="10"></div>
+        <div><label for="cLim">Transferências por dia</label><input id="cLim" type="number" min="1" value="10"></div>
     <button class="btn" id="addCart">Adicionar</button>
   </div>
-  <p class="hint">Quando o cartão receber megas, clique em "Carregar megas" e a contagem de transferências recomeça. Ao clicar em "Enviado" num pedido de megas (diárias e de 2 dias), o site pergunta qual cartão usou, desconta os megas e conta uma transferência. Cada membro só vê e usa os seus próprios cartões.</p>`;
+  <p class="hint">Quando o cartão receber megas, clique em "Carregar megas". As transferências contam-se por dia e recomeçam à 0h. Ao clicar em "Enviado" num pedido de megas (diárias e de 2 dias), o site pergunta qual cartão usou, desconta os megas e conta uma transferência. Cada membro só vê e usa os seus próprios cartões.</p>`;
   const recarregar = async () => { await carregarHist(); render(); };
   v.querySelectorAll('article.cart').forEach(el => {
     const c = lista.find(x => x.id === el.dataset.id);
@@ -670,7 +661,7 @@ function renderCartoes(v){
     };
     el.querySelector('[data-edit]').onclick = async () => {
       const n = prompt('Nome do cartão:', c.nome); if (n === null) return;
-      const l = prompt('Transferências permitidas por carregamento:', c.limite_transf); if (l === null) return;
+      const l = prompt('Transferências permitidas por dia:', c.limite_transf); if (l === null) return;
       const { error } = await sb.from('cartoes').update({ nome: n.trim() || c.nome, limite_transf: parseInt(l) || c.limite_transf }).eq('id', c.id);
       if (error) return alert('Erro: ' + error.message);
       recarregar();
@@ -714,7 +705,7 @@ function transferenciaManual(c){
   $('#mOk').onclick = async () => {
     const num = $('#mNum').value.replace(/\s+/g, ''), p = lista.find(x => String(x.id) === $('#mPk').value), mb = Number(p.megas);
     if (!num) return alert('Escreva o número do cliente.');
-    if (c.transf >= c.limite_transf) return alert('Este cartão chegou ao limite de transferências.');
+    if (c.transf >= c.limite_transf) return alert('Este cartão já fez todas as transferências de hoje. Recomeçam à 0h.');
     if (c.restante < mb) return alert('Este cartão não tem megas suficientes.');
     $('#mOk').disabled = true;
     const r = await sb.from('pedidos').insert({ numero_cliente: num, pacote_id: p.id, pacote_nome: p.nome, categoria: p.categoria, preco: p.preco, custo: p.custo,
@@ -925,10 +916,9 @@ function renderRel(v){
   const meses = {}; todos.forEach(o => { const m = meses[mesDe(o.tratado_em)] ||= [0, 0]; m[0] += Number(o.preco || 0); m[1] += Number(o.preco || 0) - Number(o.custo || 0); });
   const meta = Number(cfg.meta_mensal || 0), pct = meta ? Math.round(receita / meta * 100) : 0;
   const tile = (n, t) => `<div class="tile"><b>${n}</b><span>${t}</span></div>`;
-  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rPdf">Relatório PDF</button><button class="btn small ghost" id="rCsv">Excel</button></div>
+  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rCsv">Exportar para Excel</button></div>
     <div class="hojeRow">${tile(mt(receita), 'receita')}${tile(mt(gasto), 'outras despesas')}${tile(mt(lucro), 'lucro líquido')}
       ${tile((receita ? Math.round(lucro / receita * 100) : 0) + '%', 'margem')}${tile(nums.length, `clientes · ${nums.length - recorrentes} novos, ${recorrentes} recorrentes`)}${tile(gbTxt(soma(env, megasDe)), 'megas vendidos')}</div>
-    <div class="card" style="margin-bottom:14px"><h3>Ranking de vendas</h3><table><tr><th>Lugar</th><th>Membro</th><th>Envios</th><th>Vendas</th></tr>${ranking(mesRel).map(([q, x], i) => `<tr><td>${i + 1}</td><td>${esc(q)}</td><td>${x.n}</td><td>${mt(x.v)}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Meta mensal</h3>${meta && mesRel ? `<p>${mt(receita)} de ${mt(meta)} (${pct}%)</p><progress max="100" value="${Math.min(pct, 100)}" style="width:100%;accent-color:var(--red)"></progress>` : ''}<button class="btn small ghost" id="rMeta">Definir meta</button></div>
     <div class="card" style="margin-top:14px"><h3>Clientes mais frequentes</h3>${Object.entries(cli).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => `<div class="mov"><span>${esc(cfg['cliente_nome_' + n] || n)}</span><span>${q} compras</span></div>`).join('') || '<p class="hint">Sem vendas neste período.</p>'}</div>
     <div class="card" style="margin-top:14px"><h3>Despesas</h3><p class="hint">Só outras despesas (internet, transporte…). O custo dos megas já está descontado.</p>
@@ -941,17 +931,6 @@ function renderRel(v){
   $('#rDesp').onclick = () => { const n = prompt('Descrição da despesa:'); if (!n) return; const q = Number((prompt('Valor (MT):') || '').replace(',', '.'));
     if (q > 0) gravar('despesa_' + Date.now(), JSON.stringify({ nome: n, valor: q, data: new Date().toLocaleDateString('sv-SE') })); else alert('Valor inválido.'); };
   v.querySelectorAll('[data-x]').forEach(b => b.onclick = () => confirm('Apagar esta despesa?') && gravar(b.dataset.x, ''));
-  $('#rPdf').onclick = () => {
-    const tab = (cab, linhas) => `<table><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.map(l => `<tr>${l.map(c => `<td>${esc(String(c ?? ''))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${cab.length}">Sem registos</td></tr>`}</table>`;
-    const pk = {}; env.forEach(o => { const x = pk[o.pacote_nome || '?'] ||= [0, 0]; x[0]++; x[1] += Number(o.preco || 0); });
-    $('#folha')?.remove();
-    document.body.insertAdjacentHTML('beforeend', `<div id="folha"><h1>YV.services · Relatório financeiro</h1><p>Período: ${mesRel || 'todo o histórico'} · emitido em ${new Date().toLocaleString('pt-PT')}</p>
-      <h2>Resumo</h2>${tab(['Indicador', 'Valor'], [['Receita', mt(receita)], ['Custo dos megas', mt(custo)], ['Outras despesas', mt(gasto)], ['Lucro líquido', mt(lucro)], ['Margem', (receita ? Math.round(lucro / receita * 100) : 0) + '%'], ['Vendas', env.length], ['Megas vendidos', gbTxt(soma(env, megasDe))]])}
-      <h2>Ranking de vendas</h2>${tab(['Lugar', 'Membro', 'Envios', 'Vendas'], ranking(mesRel).map(([q, x], i) => [i + 1, q, x.n, mt(x.v)]))}
-      <h2>Vendas por pacote</h2>${tab(['Pacote', 'Quantidade', 'Total'], Object.entries(pk).sort((a, b) => b[1][1] - a[1][1]).map(([n, x]) => [n, x[0], mt(x[1])]))}
-      <h2>Despesas</h2>${tab(['Data', 'Descrição', 'Valor'], desp.map(d => [d.data, d.nome, mt(d.valor)]))}</div>`);
-    window.print();
-  };
   $('#rCsv').onclick = () => {
     const cel = x => `"${String(x ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
     const linhas = [['Data', 'Número', 'Pacote', 'Preço', 'Custo', 'Membro'], ...env.map(o => [quando(o.tratado_em), o.numero_cliente, o.pacote_nome, o.preco, o.custo, o.tratado_por])];
@@ -1215,14 +1194,17 @@ function etiqueta(o){
 // ----- página inicial -----
 function renderInicio(v){
   v.innerHTML = `<section class="inicio">
-    <h2 id="iOla"></h2>
-    <div class="relogio" id="iHora"></div><div class="dia" id="iDia"></div>
-    <p class="ola">Bem-vindo à equipa da YV.Services. Bom trabalho!</p>
-    <div class="duas"><button class="tile" id="iPend"></button><button class="tile" id="iChat"></button></div>
-    <div class="grelha"><div id="iEquipa"></div><div id="iRank"></div></div><div id="iPodio"></div>
-    <details class="card jogo"><summary>Pausa: jogo “Apanha o mega”</summary><p class="hint" id="jInfo"></p><div id="jArea"><button id="jAlvo" class="hidden" aria-label="Apanhar">📶</button><button class="btn" id="jIr">Jogar 15 segundos</button></div></details>
+    <div class="heroi">
+      <h2 id="iOla"></h2>
+      <div class="relogio"><span id="iHora"></span><small id="iSeg"></small></div>
+      <div class="dia" id="iDia"></div>
+      <p class="ola">Bem-vindo à equipa da YV.Services. Bom trabalho!</p>
+    </div>
+    <div class="tres"><button class="tile" id="iPend"></button><button class="tile" id="iHoje"></button><button class="tile" id="iChat"></button></div>
+    <button class="meusCartoes" id="iCart"></button>
     <div class="opcoes"><button class="btn small ghost" id="iTema"></button><button class="btn small ghost" id="iSom"></button><button class="btn small ghost hidden" id="iApp">📲 Instalar no telemóvel</button></div>
   </section>`;
+  $('#iCart').onclick = () => ir('cart'); $('#iHoje').onclick = () => ir('done');
   $('#iPend').onclick = () => ir('pend'); $('#iChat').onclick = () => ir('chat');
   $('#iTema').textContent = document.documentElement.dataset.tema === 'claro' ? '🌙 Tema escuro' : '☀️ Tema claro';
   $('#iTema').onclick = mudarTema;
@@ -1230,69 +1212,34 @@ function renderInicio(v){
   $('#iSom').onclick = () => { guardar('yv_som', comSom() ? 'nao' : 'sim'); render(); setTimeout(tocar, 50); };
   $('#iApp').classList.toggle('hidden', !instalar);
   $('#iApp').onclick = async () => { await instalar.prompt(); instalar = null; $('#iApp').classList.add('hidden'); };
-  relogio(); inicioNumeros(); jogo();
+  inicioNumeros();
 }
-// Megas da equipa (só ADM) e pódio do dia
-function ranking(mes){
-  const m = {};
-  pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && (!mes || mesDe(o.tratado_em) === mes)).forEach(o => {
-    const x = m[nome(o.tratado_por || '—')] ||= { n: 0, v: 0 }; x.n++; x.v += Number(o.preco || 0); });
-  return Object.entries(m).sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n);
-}
-function extrasInicio(){
-  if (!$('#iPodio')) return;
-  const mes = mesDe(new Date()), r = ranking(mes);
-  $('#iRank').innerHTML = `<div class="card"><h3>Ranking de ${new Date().toLocaleDateString('pt-PT', { month: 'long' })}</h3>
-    ${r.map(([q, x], i) => `<div class="mov"><span>${['🥇', '🥈', '🥉'][i] || i + 1 + '.'} ${esc(q)}</span><span>${mt(x.v)} · ${x.n} envios</span></div>`).join('') || '<p class="hint">Ainda não há vendas este mês.</p>'}</div>`;
-  const h = hojeIni(), conta = {};
-  pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= h).forEach(o => { const q = nome(o.tratado_por || '—'); conta[q] = (conta[q] || 0) + 1; });
-  const top = Object.entries(conta).sort((a, b) => b[1] - a[1]), feitos = top.reduce((a, x) => a + x[1], 0), meta = 20;
-  $('#iPodio').innerHTML = `<div class="card festa"><h3>Missão do dia: ${meta} envios</h3>
-    <progress max="${meta}" value="${Math.min(feitos, meta)}"></progress><p>${feitos >= meta ? '🎉 Missão cumprida, equipa!' : `Faltam ${meta - feitos}. Vamos! 💪`}</p></div>`;
-  const m = {};
-  cartoesEstado().filter(c => c.ativo).forEach(c => { const x = m[c.associado || 'sem dono'] ||= { mb: 0, fim: 0 }; x.mb += c.restante; if (c.fim && (!x.fim || c.fim < x.fim)) x.fim = c.fim; });
-  const total = Object.values(m).reduce((a, x) => a + x.mb, 0);
-  $('#iEquipa').innerHTML = `<div class="card megas"><h3>📶 Megas da equipa</h3><b class="total">${gbTxt(total)}</b>
-    ${Object.entries(m).map(([q, x]) => `<div class="mov"><span>${esc(nome(q))}${x.fim ? ` · expira em ${Math.max(0, Math.floor((x.fim - Date.now()) / 3600000))} h` : ''}</span><span>${gbTxt(x.mb)}</span></div>`).join('') || '<p class="hint">Nenhum cartão ativo.</p>'}</div>`;
-}
-setInterval(extrasInicio, 5000);
-
-let jTempo = null;
-function jogo(){
-  clearInterval(jTempo);
-  const alvo = $('#jAlvo'), ir = $('#jIr'), info = $('#jInfo');
-  const recorde = () => Number(localStorage.getItem('yv_recorde') || 0);
-  let pontos = 0, resta = 0;
-  const mover = () => { alvo.style.left = Math.random() * 80 + '%'; alvo.style.top = Math.random() * 70 + '%'; };
-  const mostrar = () => info.textContent = `${resta} s · ${pontos} pontos`;
-  info.textContent = `Toque no 📶 o máximo de vezes. O seu recorde: ${recorde()}`;
-  alvo.onclick = () => { pontos++; mover(); mostrar(); };
-  ir.onclick = () => {
-    pontos = 0; resta = 15; ir.classList.add('hidden'); alvo.classList.remove('hidden'); mover(); mostrar();
-    jTempo = setInterval(() => {
-      if (--resta > 0) return mostrar();
-      clearInterval(jTempo); alvo.classList.add('hidden'); ir.classList.remove('hidden');
-      const novo = pontos > recorde(); if (novo) localStorage.setItem('yv_recorde', pontos);
-      info.textContent = novo ? `🎉 Novo recorde: ${pontos}!` : `Fez ${pontos}. Recorde: ${recorde()}`;
-    }, 1000);
-  };
-}
-
 function relogio(){
   if (!$('#iHora')) return;
   const d = new Date(), h = d.getHours();
   $('#iOla').textContent = `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${meuNome}!`;
-  $('#iHora').textContent = d.toLocaleTimeString('pt-PT');
+  $('#iHora').textContent = d.toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+  $('#iSeg').textContent = String(d.getSeconds()).padStart(2, '0');
+  const falta = Math.ceil((new Date(d).setHours(24, 0, 0, 0) - d) / 60000);
+  if ($('#iReset')) $('#iReset').textContent = `Recomeçam à 0h · faltam ${Math.floor(falta / 60)} h ${falta % 60} min`;
   $('#iDia').textContent = d.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 setInterval(relogio, 1000);
 function inicioNumeros(){
   if (!$('#iPend')) return;
-  extrasInicio();
   const n = porLer().length;
   $('#iPend').className = 'tile' + (pend.length ? ' alerta' : '');
   $('#iPend').innerHTML = `<b>${pend.length}</b><span>por enviar</span>`;
   $('#iChat').innerHTML = `<b>💬 ${n || ''}</b><span>${n ? (n === 1 ? 'mensagem nova' : 'mensagens novas') : 'chat da equipa'}</span>`;
+  const hoje = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em && new Date(o.tratado_em) >= hojeIni());
+  $('#iHoje').innerHTML = `<b>${mt(hoje.reduce((a, o) => a + Number(o.preco || 0), 0))}</b><span>${hoje.length} ${hoje.length === 1 ? 'venda' : 'vendas'} hoje</span>`;
+  const meus = cartoesEstado().filter(c => c.ativo && meu(c)).sort((a, b) => a.nome.localeCompare(b.nome));
+  $('#iCart').innerHTML = `<strong>Os meus cartões hoje</strong>${meus.map(c => {
+    const resta = Math.max(0, c.limite_transf - c.transf);
+    return `<span class="linha"><span><b>${esc(c.nome)}</b> · ${gbTxt(c.restante)}</span><span class="${resta ? '' : 'fim'}">${resta ? `${resta} de ${c.limite_transf} por fazer` : 'sem transferências'}</span></span>
+      <span class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<i class="${i < c.transf ? 'on' : ''}"></i>`).join('')}</span>`;
+  }).join('') || '<span class="nada">Ainda não tem cartões. Toque para criar.</span>'}<span class="nada" id="iReset"></span>`;
+  relogio();
 }
 let instalar = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); instalar = e; $('#iApp')?.classList.remove('hidden'); });
