@@ -571,7 +571,7 @@ function cartoesEstado(){
     const soma = t => validos(t).reduce((a, l) => a + l.mb, 0);
     [...movs].sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em)).forEach(m => {
       let mb = Number(m.megas); const t = +new Date(m.criado_em);
-      if (m.tipo === 'carga') { cic = { rec: soma(t) + mb, uso: 0 }; lotes.push({ mb, fim: t + VALIDADE }); return; }
+      if (m.tipo === 'carga') { cic = { rec: soma(t) + mb, uso: 0 }; validos(t).forEach(l => l.fim = t + VALIDADE); lotes.push({ mb, fim: t + VALIDADE }); return; } // carregar renova o que ainda está válido
       cic.uso += mb;
       validos(t).forEach(l => { const x = Math.min(l.mb, mb); l.mb -= x; mb -= x; });
     });
@@ -1379,7 +1379,7 @@ function carregarMegas(c, depois){
     <div class="previa" id="gPrev"></div>
     <div class="row2"><button class="btn ok" id="gOk">Carregar</button><button class="btn ghost" id="gNo">Cancelar</button></div></div>`;
   const dados = () => ({ mb: lerMB($('#gQt').value, $('#gUn').value), horas: Number($('#gH').value || 0) });
-  const previa = () => { const { mb, horas } = dados(); $('#gPrev').textContent = mb ? `${mb} MB (${gbTxt(mb)}) · expira ${quando(Date.now() - horas * 3600000 + VALIDADE)}` : ''; };
+  const previa = () => { const { mb, horas } = dados(); const antes = !c.fim || c.fim <= Date.now() - horas * 3600000 ? 0 : c.restante; $('#gPrev').textContent = mb ? `+${mb} MB · fica com ${gbTxt(antes + mb)} · tudo expira ${quando(Date.now() - horas * 3600000 + VALIDADE)}` : ''; };
   $('#gQt').oninput = $('#gUn').onchange = $('#gH').oninput = previa;
   $('#gNo').onclick = () => d.close();
   $('#gOk').onclick = async () => {
