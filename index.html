@@ -562,6 +562,17 @@ function render(){
 
 const gbTxt = mb => Number(mb) >= 1024 ? Number((mb / 1024).toFixed(2)) + ' GB' : Math.round(mb) + ' MB';
 
+// "ajuste" = megas tirados por engano: descontam-se dos carregamentos mais recentes (um carregamento anulado por inteiro não renova nada)
+function corrigirCargas(movs){
+  const cargas = [], lista = [...movs].sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em)).map(m => ({ ...m, megas: Number(m.megas) }));
+  for (const m of lista) {
+    if (m.tipo === 'carga') cargas.push(m);
+    if (m.tipo !== 'ajuste') continue;
+    let q = m.megas;
+    for (let i = cargas.length - 1; i >= 0 && q > 0; i--) { const x = Math.min(cargas[i].megas, q); cargas[i].megas -= x; q -= x; }
+  }
+  return lista.filter(m => m.tipo === 'envio' || (m.tipo === 'carga' && m.megas > 0));
+}
 // Estado de cada cartão: megas restantes e o ciclo atual (desde o último carregamento)
 function cartoesEstado(){
   return cartoes.map(c => {
@@ -569,7 +580,7 @@ function cartoesEstado(){
     let lotes = [], cic = { rec: 0, uso: 0 };
     const validos = t => lotes.filter(l => l.fim > t && l.mb > 0);
     const soma = t => validos(t).reduce((a, l) => a + l.mb, 0);
-    [...movs].sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em)).forEach(m => {
+    corrigirCargas(movs).forEach(m => {
       let mb = Number(m.megas); const t = +new Date(m.criado_em);
       if (m.tipo === 'carga') { cic = { rec: soma(t) + mb, uso: 0 }; validos(t).forEach(l => l.fim = t + VALIDADE); lotes.push({ mb, fim: t + VALIDADE }); return; } // carregar renova o que ainda está válido
       cic.uso += mb;
@@ -578,7 +589,7 @@ function cartoesEstado(){
     const agora = Date.now(), vivos = validos(agora);
     return { ...c, restante: soma(agora), fim: vivos.length ? Math.min(...vivos.map(l => l.fim)) : 0,
       expirado: lotes.length > 0 && lotes.every(l => l.fim <= agora), rec: cic.rec, uso: cic.uso, movs,
-      transf: movs.filter(m => m.tipo !== 'carga' && new Date(m.criado_em) >= hojeIni()).length, // conta só as de hoje
+      transf: movs.filter(m => m.tipo === 'envio' && new Date(m.criado_em) >= hojeIni()).length, // conta só as de hoje
       perdidos: lotes.filter(l => l.fim <= agora && l.mb > 0) };
   });
 }
@@ -657,8 +668,8 @@ function renderCartoes(v){
       ${c.fim && c.restante > 0 ? `<div class="meta">Expira: <b>${quando(c.fim)}</b></div>` : ''}
       <div class="dots" aria-hidden="true">${Array.from({ length: c.limite_transf }, (_, i) => `<b class="${i < c.transf ? 'on' : ''}"></b>`).join('')}</div>
       <div class="meta${cheio ? ' warn' : ''}">${c.transf} de ${c.limite_transf} transferências hoje${cheio ? ' · recomeçam à 0h' : ''}</div>
-      <div class="row2"><button class="btn small" data-carga>Carregar megas</button>${c.ativo ? '<button class="btn small ok" data-manual>Nova transferência</button>' : ''}${c.ativo && c.id !== cartaoAtivo ? '<button class="btn small ghost" data-usar>Usar este</button>' : ''}<button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
-      <details><summary>Histórico</summary>${c.movs.slice().reverse().map(m => `<div class="mov"><span>${m.tipo === 'carga' ? '+' : '−'} ${gbTxt(m.megas)} · ${quando(m.criado_em)} · ${esc(m.por || '')}</span><span><button class="x" data-ed="${m.id}" aria-label="Editar megas">✎</button><button class="x" data-del="${m.id}" aria-label="Apagar movimento">✕</button></span></div>`).join('') || '<p class="hint">Sem movimentos.</p>'}</details>
+      <div class="row2"><button class="btn small" data-carga>Carregar megas</button><button class="btn small ghost" data-tirar>Tirar megas</button>${c.ativo ? '<button class="btn small ok" data-manual>Nova transferência</button>' : ''}${c.ativo && c.id !== cartaoAtivo ? '<button class="btn small ghost" data-usar>Usar este</button>' : ''}<button class="btn small ghost" data-edit>Editar</button><button class="btn small ghost" data-toggle>${c.ativo ? 'Desativar' : 'Ativar'}</button></div>
+      <details><summary>Histórico</summary>${c.movs.slice().reverse().map(m => `<div class="mov"><span>${m.tipo === 'carga' ? '+' : '−'} ${gbTxt(m.megas)} · ${m.tipo === 'ajuste' ? 'tirados (engano) · ' : ''}${quando(m.criado_em)} · ${esc(m.por || '')}</span><span>${m.tipo === 'envio' ? `<button class="x" data-del="${m.id}" aria-label="Apagar movimento">✕</button>` : ''}</span></div>`).join('') || '<p class="hint">Sem movimentos.</p>'}</details>
     </article>`;
   }).join('') || '<div class="empty">Ainda não há cartões. Crie o primeiro aqui em baixo.</div>'}</div>
   <h2 class="sec">Novo cartão</h2>
@@ -673,6 +684,16 @@ function renderCartoes(v){
   v.querySelectorAll('article.cart').forEach(el => {
     const c = lista.find(x => x.id === el.dataset.id);
     el.querySelector('[data-carga]').onclick = () => carregarMegas(c, recarregar);
+    el.querySelector('[data-tirar]').onclick = async () => {
+      if (!(c.restante > 0)) return alert('Este cartão não tem megas para tirar.');
+      const t = prompt(`Quantos MB quer tirar do ${c.nome}? Tem ${Math.round(c.restante)} MB (1 GB = 1024).`); if (t === null) return;
+      const mb = lerMB(t, 'MB');
+      if (!mb || mb > Math.round(c.restante)) return alert('Escreva um número entre 1 e ' + Math.round(c.restante) + '.');
+      if (!confirm(`Tirar ${mb} MB do ${c.nome}? Fica registado com o seu nome.`)) return;
+      if (falhou(await sb.from('cartao_mov').insert({ cartao_id: c.id, tipo: 'ajuste', megas: mb, por: nome(user.email) }))) return;
+      await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Megas tirados', detalhe: `${c.nome} −${mb} MB` });
+      toast(`Tirados ${mb} MB`); recarregar();
+    };
     el.querySelector('[data-edit]').onclick = async () => {
       const n = prompt('Nome do cartão:', c.nome); if (n === null) return;
       const l = prompt('Transferências permitidas por dia:', c.limite_transf); if (l === null) return;
@@ -683,15 +704,6 @@ function renderCartoes(v){
     el.querySelector('[data-toggle]').onclick = async () => { if (falhou(await sb.from('cartoes').update({ ativo: !c.ativo }).eq('id', c.id))) return; recarregar(); };
     el.querySelector('[data-usar]')?.addEventListener('click', async () => { await usarCartao(c.id); render(); });
     el.querySelector('[data-manual]')?.addEventListener('click', () => transferenciaManual(c));
-    el.querySelectorAll('[data-ed]').forEach(b => b.onclick = async () => {
-      const m = c.movs.find(x => String(x.id) === b.dataset.ed);
-      const t = prompt('Quantidade correta em MB (1 GB = 1024):', m.megas); if (t === null) return;
-      const mb = Math.round(Number(t.replace(',', '.')));
-      if (!(mb > 0)) return alert('Escreva um número maior que zero.');
-      if (falhou(await sb.from('cartao_mov').update({ megas: mb }).eq('id', m.id))) return;
-      await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Movimento editado', detalhe: `${c.nome}: ${m.megas} → ${mb} MB` });
-      recarregar();
-    });
     el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
       if (!confirm('Apagar este movimento? Os totais do cartão são recalculados.')) return;
       if (falhou(await sb.from('cartao_mov').delete().eq('id', b.dataset.del))) return; recarregar();
@@ -940,6 +952,7 @@ function renderRel(v){
       ${tile((receita ? Math.round(lucro / receita * 100) : 0) + '%', 'margem')}${tile(nums.length, `clientes · ${nums.length - recorrentes} novos, ${recorrentes} recorrentes`)}${tile(gbTxt(soma(env, megasDe)), 'megas vendidos')}</div>
     <div class="card"><h3>Meta mensal</h3>${meta && mesRel ? `<p>${mt(receita)} de ${mt(meta)} (${pct}%)</p><progress max="100" value="${Math.min(pct, 100)}" style="width:100%;accent-color:var(--red)"></progress>` : ''}<button class="btn small ghost" id="rMeta">Definir meta</button></div>
     <div class="card" style="margin-top:14px"><h3>Clientes mais frequentes</h3>${Object.entries(cli).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => `<div class="mov"><span>${esc(cfg['cliente_nome_' + n] || n)}</span><span>${q} compras</span></div>`).join('') || '<p class="hint">Sem vendas neste período.</p>'}</div>
+    <div class="card" style="margin-top:14px"><h3>Megas colocados e tirados</h3>${cartMov.filter(m => m.tipo !== 'envio' && (!mesRel || mesDe(m.criado_em) === mesRel)).reverse().slice(0, 100).map(m => `<div class="mov"><span>${quando(m.criado_em)} · ${esc(cartoes.find(c => c.id === m.cartao_id)?.nome || 'cartão')} · ${esc(m.por || '—')}</span><span><b>${m.tipo === 'ajuste' ? '− tirou' : '+ colocou'} ${gbTxt(m.megas)}</b></span></div>`).join('') || '<p class="hint">Sem movimentos neste período.</p>'}</div>
     <div class="card" style="margin-top:14px"><h3>Despesas</h3><p class="hint">Só outras despesas (internet, transporte…). O custo dos megas já está descontado.</p>
       ${desp.map(d => `<div class="mov"><span>${esc(d.data)} · ${esc(d.nome)}</span><span>${mt(d.valor)} <button class="x" data-x="${d.k}" aria-label="Apagar">✕</button></span></div>`).join('')}<button class="btn small" id="rDesp">Adicionar despesa</button></div>
     <div class="card" style="margin-top:14px"><h3>Resumo por mês</h3><table><tr><th>Mês</th><th>Receita</th><th>Lucro bruto</th></tr>${Object.entries(meses).sort().reverse().map(([m, x]) => `<tr><td>${m}</td><td>${mt(x[0])}</td><td>${mt(x[1])}</td></tr>`).join('')}</table></div>`;
