@@ -178,6 +178,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filtros input{flex:1;min-width:180px}.filtros select{padding:12px;border:1.5px solid var(--line);border-radius:var(--radius)}
+.rolar{max-height:52vh;overflow-y:auto}.mov.clic{cursor:pointer}button.tile:active{transform:scale(.97)}
 .hojeRow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;text-align:left;color:var(--ink);font:inherit}
 button.tile{cursor:pointer}.tile.alerta{border-color:var(--red);background:var(--wait-bg)}
@@ -989,6 +990,92 @@ $('#sino').onclick = () => {
 // ----- relatórios -----
 let mesRel = new Date().toLocaleDateString('sv-SE').slice(0, 7);
 const mesDe = d => new Date(d).toLocaleDateString('sv-SE').slice(0, 7);
+// ----- relatórios: detalhes ao tocar e PDF -----
+const somar = (l, f) => l.reduce((a, x) => a + Number(f(x) || 0), 0);
+const nomeCli = n => cfg['cliente_nome_' + n] || n;
+const linhaRel = (a, b, extra = '') => `<div class="mov" ${extra}><span>${a}</span><span>${b}</span></div>`;
+const linhaVenda = o => linhaRel(`${quando(o.tratado_em)} · ${esc(nomeCli(o.numero_cliente || '?'))} · ${esc(o.pacote_nome || '?')}<br><small>por ${esc(o.tratado_por || '—')}</small>`, mt(o.preco));
+function porGrupo(env, chave){
+  const g = {};
+  env.forEach(o => { const x = g[chave(o)] ||= { n: 0, mt: 0, lucro: 0, mb: 0 }; x.n++; x.mt += Number(o.preco || 0); x.lucro += Number(o.preco || 0) - Number(o.custo || 0); x.mb += megasDe(o); });
+  return Object.entries(g).sort((a, b) => b[1].mt - a[1].mt);
+}
+const categoriaDe = o => o.categoria || 'Outras';
+function janelaRel(titulo, resumo, corpo){
+  const d = $('#dlg'); d.oncancel = null;
+  d.innerHTML = `<div class="dlgCampos"><h3 style="margin:0">${titulo}</h3><p class="hint" style="margin:0">${resumo}</p>
+    <div class="rolar">${corpo || '<p class="hint">Sem dados neste período.</p>'}</div><button class="btn ghost" id="jFechar">Fechar</button></div>`;
+  $('#jFechar').onclick = () => d.close();
+  if (!d.open) d.showModal();
+}
+// no máximo 300 linhas, para o telemóvel não ficar lento
+const vendasHtml = l => l.slice().sort((a, b) => new Date(b.tratado_em) - new Date(a.tratado_em)).slice(0, 300).map(linhaVenda).join('') + (l.length > 300 ? `<p class="hint">E mais ${l.length - 300}. Use "Exportar para Excel".</p>` : '');
+function verCliente(n, d){
+  const l = d.env.filter(o => o.numero_cliente === n);
+  janelaRel(esc(nomeCli(n)), `${l.length} compras · ${mt(somar(l, o => o.preco))} · ${gbTxt(somar(l, megasDe))}`, vendasHtml(l));
+}
+function verDetalhe(qual, d){
+  const { env, desp } = d;
+  if (qual === 'receita') return janelaRel('Receita', `${mt(d.receita)} em ${env.length} vendas`, vendasHtml(env));
+  if (qual === 'megas') return janelaRel('Megas vendidos', `${gbTxt(somar(env, megasDe))} em ${env.filter(o => megasDe(o)).length} compras`,
+    env.filter(o => megasDe(o)).sort((a, b) => new Date(b.tratado_em) - new Date(a.tratado_em)).slice(0, 300).map(o => linhaRel(`${quando(o.tratado_em)} · ${esc(nomeCli(o.numero_cliente || '?'))}<br><small>${esc(o.pacote_nome || '?')} · ${mt(o.preco)}</small>`, gbTxt(megasDe(o)))).join(''));
+  if (qual === 'despesas') return janelaRel('Outras despesas', mt(d.gasto), desp.map(x => linhaRel(`${esc(x.data)} · ${esc(x.nome)}`, mt(x.valor))).join(''));
+  if (qual === 'lucro') return janelaRel('Lucro líquido', 'Como se chega ao valor',
+    linhaRel('Receita', mt(d.receita)) + linhaRel('Custo dos megas', '− ' + mt(d.custo)) + linhaRel('Outras despesas', '− ' + mt(d.gasto)) + linhaRel('<b>Lucro líquido</b>', `<b>${mt(d.lucro)}</b>`));
+  if (qual === 'margem') return janelaRel('Margem por categoria', 'Lucro bruto de cada tipo de oferta',
+    porGrupo(env, categoriaDe).map(([c, x]) => linhaRel(`${esc(c)}<br><small>${x.n} vendas · ${mt(x.mt)}</small>`, `${mt(x.lucro)} · ${x.mt ? Math.round(x.lucro / x.mt * 100) : 0}%`)).join(''));
+  const lista = porGrupo(env.filter(o => o.numero_cliente), o => o.numero_cliente);
+  janelaRel('Clientes', `${lista.length} clientes. Toque num para ver as compras.`,
+    lista.map(([n, x]) => linhaRel(`${esc(nomeCli(n))}<br><small>${d.antigos.has(n) || x.n > 1 ? 'recorrente' : 'novo'} · ${gbTxt(x.mb)}</small>`, `${x.n} · ${mt(x.mt)} ›`, `data-c="${esc(n)}" role="button" tabindex="0" style="cursor:pointer"`)).join(''));
+  $('#dlg').querySelectorAll('[data-c]').forEach(b => b.onclick = () => verCliente(b.dataset.c, d));
+}
+const carregarScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.appendChild(s); });
+async function relatorioPdf(d){
+  if (!window.jspdf) await carregarScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+  if (!window.jspdf.jsPDF.API.autoTable) await carregarScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js');
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), verm = [200, 20, 28];
+  // o tipo de letra do PDF não tem emojis
+  const limpo = x => String(x ?? '').replace(/[^\x20-\x7E\u00A0-\u00FF]/g, ' ').trim();
+  let y = 30;
+  const tabela = (titulo, cabeca, linhas) => {
+    if (!linhas.length) return;
+    if (y > 250) { doc.addPage(); y = 16; }
+    doc.setFontSize(13); doc.setTextColor(...verm); doc.text(titulo, 14, y);
+    doc.autoTable({ startY: y + 2, head: [cabeca], body: linhas.map(l => l.map(limpo)), theme: 'striped', styles: { fontSize: 9, cellPadding: 1.6 }, headStyles: { fillColor: verm }, margin: { left: 14, right: 14 } });
+    y = doc.lastAutoTable.finalY + 10;
+  };
+  doc.setFillColor(...verm); doc.rect(0, 0, 210, 20, 'F');
+  doc.setTextColor(255); doc.setFontSize(16); doc.text('YV.Services - Relatório resumido', 14, 9);
+  doc.setFontSize(10); doc.text(`${d.periodo} · criado em ${new Date().toLocaleString('pt-PT')}`, 14, 16);
+  const clientes = porGrupo(d.env.filter(o => o.numero_cliente), o => o.numero_cliente);
+  const rec = clientes.filter(([n, x]) => d.antigos.has(n) || x.n > 1).length;
+  tabela('Resumo', ['Indicador', 'Valor'], [
+    ['Receita', mt(d.receita)], ['Custo dos megas', mt(d.custo)], ['Outras despesas', mt(d.gasto)], ['Lucro líquido', mt(d.lucro)],
+    ['Margem', (d.receita ? Math.round(d.lucro / d.receita * 100) : 0) + '%'], ['Vendas', d.env.length], ['Megas vendidos', gbTxt(somar(d.env, megasDe))],
+    ['Clientes', `${clientes.length} (${clientes.length - rec} novos, ${rec} recorrentes)`],
+    ...(d.meta && mesRel ? [['Meta mensal', `${mt(d.meta)} (${Math.round(d.receita / d.meta * 100)}% atingido)`]] : [])]);
+  tabela('Vendas por categoria', ['Categoria', 'Vendas', 'Receita', 'Lucro bruto'], porGrupo(d.env, categoriaDe).map(([c, x]) => [c, x.n, mt(x.mt), mt(x.lucro)]));
+  tabela('Vendas por membro', ['Membro', 'Vendas', 'Receita', 'Megas'], porGrupo(d.env, o => o.tratado_por || '-').map(([c, x]) => [c, x.n, mt(x.mt), gbTxt(x.mb)]));
+  tabela('10 melhores clientes', ['Cliente', 'Compras', 'Total', 'Megas'], clientes.slice(0, 10).map(([n, x]) => [nomeCli(n), x.n, mt(x.mt), gbTxt(x.mb)]));
+  const periodos = porGrupo(d.env, o => mesRel ? new Date(o.tratado_em).toLocaleDateString('sv-SE') : mesDe(o.tratado_em)).sort((a, b) => a[0].localeCompare(b[0]));
+  tabela(mesRel ? 'Vendas por dia' : 'Vendas por mês', [mesRel ? 'Dia' : 'Mês', 'Vendas', 'Receita', 'Lucro bruto'], periodos.slice(-31).map(([c, x]) => [c, x.n, mt(x.mt), mt(x.lucro)]));
+  tabela('Outras despesas', ['Data', 'Descrição', 'Valor'], d.desp.slice(-15).map(x => [x.data, x.nome, mt(x.valor)]));
+  const movs = cartMov.filter(m => m.tipo !== 'envio' && (!mesRel || mesDe(m.criado_em) === mesRel));
+  tabela('Megas nos cartões', ['Cartão', 'Colocados', 'Tirados por engano'], cartoes.map(c => { const l = movs.filter(m => m.cartao_id === c.id);
+    return l.length ? [c.nome, gbTxt(somar(l.filter(m => m.tipo === 'carga'), m => m.megas)), gbTxt(somar(l.filter(m => m.tipo === 'ajuste'), m => m.megas))] : null; }).filter(Boolean));
+  // dinheiro por resolver: é a situação de hoje, não a do período
+  const dividas = {}; fiados.forEach(f => dividas[f.numero] = (dividas[f.numero] || 0) + Number(f.valor));
+  const carteiras = {}; carteira.forEach(m => carteiras[m.chave] = (carteiras[m.chave] || 0) + Number(m.valor));
+  const vals = Object.values(carteiras);
+  tabela('Situação de hoje', ['Indicador', 'Valor'], [
+    ['Fiado por receber', mt(Object.values(dividas).filter(x => x > 0).reduce((a, x) => a + x, 0))],
+    ['Dinheiro de clientes na carteira', mt(vals.filter(x => x > 0).reduce((a, x) => a + x, 0))],
+    ['Em falta na carteira', mt(-vals.filter(x => x < 0).reduce((a, x) => a + x, 0))]]);
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text(`Página ${i} de ${n}`, 196, 290, { align: 'right' }); }
+  doc.save(`relatorio-yv-${mesRel || 'tudo'}.pdf`);
+}
+
 function renderRel(v){
   const todos = pedidos.filter(o => o.estado === 'enviado' && o.tratado_em);
   const env = todos.filter(o => !mesRel || mesDe(o.tratado_em) === mesRel);
@@ -1001,17 +1088,21 @@ function renderRel(v){
   const nums = Object.keys(cli), recorrentes = nums.filter(n => antigos.has(n) || cli[n] > 1).length;
   const meses = {}; todos.forEach(o => { const m = meses[mesDe(o.tratado_em)] ||= [0, 0]; m[0] += Number(o.preco || 0); m[1] += Number(o.preco || 0) - Number(o.custo || 0); });
   const meta = Number(cfg.meta_mensal || 0), pct = meta ? Math.round(receita / meta * 100) : 0;
-  const tile = (n, t) => `<div class="tile"><b>${n}</b><span>${t}</span></div>`;
-  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rCsv">Exportar para Excel</button></div>
-    <div class="hojeRow">${tile(mt(receita), 'receita')}${tile(mt(gasto), 'outras despesas')}${tile(mt(lucro), 'lucro líquido')}
-      ${tile((receita ? Math.round(lucro / receita * 100) : 0) + '%', 'margem')}${tile(nums.length, `clientes · ${nums.length - recorrentes} novos, ${recorrentes} recorrentes`)}${tile(gbTxt(soma(env, megasDe)), 'megas vendidos')}</div>
+  const tile = (n, t, ver) => `<button type="button" class="tile" data-ver="${ver}"><b>${n}</b><span>${t} ›</span></button>`;
+  v.innerHTML = `<div class="filtros"><input type="month" id="rMes" value="${mesRel}" aria-label="Mês"><button class="btn small ghost" id="rTudo">Tudo</button><button class="btn small" id="rPdf">📄 PDF resumido</button><button class="btn small ghost" id="rCsv">Exportar para Excel</button></div>
+    <div class="hojeRow">${tile(mt(receita), 'receita', 'receita')}${tile(mt(gasto), 'outras despesas', 'despesas')}${tile(mt(lucro), 'lucro líquido', 'lucro')}
+      ${tile((receita ? Math.round(lucro / receita * 100) : 0) + '%', 'margem', 'margem')}${tile(nums.length, `clientes · ${nums.length - recorrentes} novos, ${recorrentes} recorrentes`, 'clientes')}${tile(gbTxt(soma(env, megasDe)), 'megas vendidos', 'megas')}</div>
     <div class="card"><h3>Meta mensal</h3>${meta && mesRel ? `<p>${mt(receita)} de ${mt(meta)} (${pct}%)</p><progress max="100" value="${Math.min(pct, 100)}" style="width:100%;accent-color:var(--red)"></progress>` : ''}<button class="btn small ghost" id="rMeta">Definir meta</button></div>
-    <div class="card" style="margin-top:14px"><h3>Clientes mais frequentes</h3>${Object.entries(cli).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => `<div class="mov"><span>${esc(cfg['cliente_nome_' + n] || n)}</span><span>${q} compras</span></div>`).join('') || '<p class="hint">Sem vendas neste período.</p>'}</div>
+    <div class="card" style="margin-top:14px"><h3>Clientes mais frequentes</h3>${Object.entries(cli).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, q]) => `<div class="mov clic" data-cli="${esc(n)}" role="button" tabindex="0"><span>${esc(cfg['cliente_nome_' + n] || n)}</span><span>${q} compras ›</span></div>`).join('') || '<p class="hint">Sem vendas neste período.</p>'}</div>
     <div class="card" style="margin-top:14px"><h3>Megas colocados e tirados</h3>${cartMov.filter(m => m.tipo !== 'envio' && (!mesRel || mesDe(m.criado_em) === mesRel)).reverse().slice(0, 100).map(m => `<div class="mov"><span>${quando(m.criado_em)} · ${esc(cartoes.find(c => c.id === m.cartao_id)?.nome || 'cartão')} · ${esc(m.por || '—')}</span><span><b>${m.tipo === 'ajuste' ? '− tirou' : '+ colocou'} ${gbTxt(m.megas)}</b></span></div>`).join('') || '<p class="hint">Sem movimentos neste período.</p>'}</div>
     <div class="card" style="margin-top:14px"><h3>Despesas</h3><p class="hint">Só outras despesas (internet, transporte…). O custo dos megas já está descontado.</p>
       ${desp.map(d => `<div class="mov"><span>${esc(d.data)} · ${esc(d.nome)}</span><span>${mt(d.valor)} <button class="x" data-x="${d.k}" aria-label="Apagar">✕</button></span></div>`).join('')}<button class="btn small" id="rDesp">Adicionar despesa</button></div>
     <div class="card" style="margin-top:14px"><h3>Resumo por mês</h3><table><tr><th>Mês</th><th>Receita</th><th>Lucro bruto</th></tr>${Object.entries(meses).sort().reverse().map(([m, x]) => `<tr><td>${m}</td><td>${mt(x[0])}</td><td>${mt(x[1])}</td></tr>`).join('')}</table></div>`;
   const gravar = async (chave, valor) => { if (falhou(await sb.from('config').upsert({ chave, valor }))) return; cfg[chave] = valor; render(); };
+  const dados = { env, desp, receita, custo, gasto, lucro, cli, antigos, meta, periodo: mesRel ? new Date(mesRel + '-15').toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }) : 'Todo o histórico' };
+  v.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => verDetalhe(b.dataset.ver, dados));
+  v.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => verCliente(b.dataset.cli, dados));
+  $('#rPdf').onclick = async e => { e.target.disabled = true; try { await relatorioPdf(dados); } catch (x) { alert('Não consegui criar o PDF. Verifique a internet.'); console.error(x); } e.target.disabled = false; };
   $('#rMes').onchange = e => { mesRel = e.target.value; render(); };
   $('#rTudo').onclick = () => { mesRel = ''; render(); };
   $('#rMeta').onclick = () => { const t = prompt('Meta de vendas do mês (MT):', meta || ''); if (t !== null) gravar('meta_mensal', String(Math.max(0, Number(t) || 0))); };
