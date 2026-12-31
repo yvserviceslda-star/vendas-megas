@@ -174,7 +174,7 @@ body:has(#app:not(.hidden)) footer{margin-left:230px}
 #side [data-tab=pend]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 21l21-9L2 3v7l15 2-15 2z"/%3E%3C/svg%3E')}
 #side [data-tab=done]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5l4 2-1 2-5-3V7z"/%3E%3C/svg%3E')}
 #side [data-tab=perfil],#side [data-tab=rel],#side [data-tab=acesso],#side [data-tab=cli]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Ccircle cx="12" cy="7" r="5"/%3E%3Cpath d="M3 22c0-12 18-12 18 0z"/%3E%3C/svg%3E')}
-#side [data-tab=fiado],#side [data-tab=cart]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 5h20v4H2zM2 11h20v8H2z"/%3E%3C/svg%3E')}
+#side [data-tab=carteira],#side [data-tab=fiado],#side [data-tab=cart]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M2 5h20v4H2zM2 11h20v8H2z"/%3E%3C/svg%3E')}
 #side [data-tab=pkg]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M12 2l10 5-10 5L2 7zM2 10l9 4v8l-9-5zM22 10l-9 4v8l9-5z"/%3E%3C/svg%3E')}
 #side [data-tab=defs]{--i:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"%3E%3Cpath d="M3 5h18v3H3zM3 11h18v3H3zM3 17h18v3H3z"/%3E%3C/svg%3E')}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filtros input{flex:1;min-width:180px}.filtros select{padding:12px;border:1.5px solid var(--line);border-radius:var(--radius)}
@@ -291,7 +291,7 @@ dialog .msgs{height:40vh}
 </section>
 
 <div id="app" class="hidden">
-  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="inicio" aria-selected="true" title="Início">Início</button><button role="tab" data-tab="chat" aria-selected="false" title="Chat da equipa">Chat da equipa</button><button role="tab" data-tab="dash" aria-selected="false" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="fiado" aria-selected="false" title="Fiado">Fiado</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button><button role="tab" data-tab="rel" aria-selected="false" title="Relatórios">Relatórios</button></nav></aside><div id="veu"></div>
+  <aside id="side"><div class="logo">YV<span>.services</span></div><nav role="tablist"><p>Principal</p><button role="tab" data-tab="inicio" aria-selected="true" title="Início">Início</button><button role="tab" data-tab="chat" aria-selected="false" title="Chat da equipa">Chat da equipa</button><button role="tab" data-tab="dash" aria-selected="false" title="Painel">Painel</button><button role="tab" data-tab="pend" aria-selected="false" title="Por enviar">Por enviar</button><button role="tab" data-tab="done" aria-selected="false" title="Histórico">Histórico</button><p>Gestão</p><button role="tab" data-tab="cli" aria-selected="false" title="Clientes">Clientes</button><button role="tab" data-tab="cart" aria-selected="false" title="Cartões">Cartões</button><button role="tab" data-tab="fiado" aria-selected="false" title="Fiado">Fiado</button><button role="tab" data-tab="carteira" aria-selected="false" title="Carteira">Carteira</button><button role="tab" data-tab="pkg" aria-selected="false" title="Pacotes">Pacotes</button><p>Sistema</p><button role="tab" data-tab="defs" aria-selected="false" title="Definições">Definições</button><button role="tab" data-tab="perfil" aria-selected="false" title="Perfil">Perfil</button><button role="tab" data-tab="acesso" aria-selected="false" title="Acessos">Acessos</button><button role="tab" data-tab="rel" aria-selected="false" title="Relatórios">Relatórios</button></nav></aside><div id="veu"></div>
   <header>
     <button id="menu" aria-label="Abrir ou recolher o menu">☰</button>
     <div><b>Vendas de Megas</b> <span id="who"></span></div>
@@ -452,11 +452,12 @@ async function carregarHist(){
   if (!ca.error) cartoes = ca.data;
   if (!cm.error) cartMov = cm.data;
   await carregarFiado();
+  await carregarCarteira();
   const e = h.error || c.error || ca.error || cm.error;
   if (e) avisar('Não foi possível carregar alguns dados: ' + e.message);
   else if ($('#falhas').textContent.startsWith('Não foi')) avisar('');
 }
-function curSig(){ return tab === 'fiado' ? 'f' + fiados.length + (fiados[fiados.length - 1]?.id || '') + fiadoErro : tab === 'inicio' || tab === 'chat' ? tab : tab === 'rel' ? 'rel' : tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + (adm && admVisto) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
+function curSig(){ return tab === 'carteira' ? 'w' + carteira.length + carteiraErro : tab === 'fiado' ? 'f' + fiados.length + (fiados[fiados.length - 1]?.id || '') + fiadoErro : tab === 'inicio' || tab === 'chat' ? tab : tab === 'rel' ? 'rel' : tab === 'acesso' ? 'a' + Math.floor(Date.now() / 30000) : tab === 'defs' ? 'defs' : tab === 'pkg' ? JSON.stringify(pacotes) : tab === 'cart' ? JSON.stringify(cartoes) + (adm && admVisto) + Math.floor(Date.now() / 60000) + cartMov.length + (cartMov[cartMov.length - 1]?.id || '') : pedidos.length + ':' + (hist[0]?.id || '') + ':' + pend.map(o => o.id).join(); }
 
 function stats(){
   const pend = pedidos.filter(o => o.estado === 'pendente');
@@ -474,8 +475,12 @@ async function tratar(id, estado, fiar){
   if (fiar && (fiadoErro || !o.numero_cliente)) return alert(fiadoErro ? 'Erro: falta executar o fiado.sql no Supabase.' : 'Falta o número.');
   if (fiar && !confirm(`Enviar sem pagamento? Fica em dívida: ${mt(o.preco)} no número ${o.numero_cliente}.`)) return;
   if (!fiar && estado === 'enviado' && o.pagamento_ref && !o.confirmado && !confirm('O SMS deste pagamento ainda não chegou. Já confirmou no telemóvel da conta que o dinheiro entrou?')) return;
+  if (estado === 'enviado' && !o.pacote_nome) return escolherOferta(id);
+  const falta = !fiar && estado === 'enviado' && o.pagamento_valor != null && !dividido(o) ? cent(o.preco - o.pagamento_valor) : 0;
+  if (falta > 0 && !confirm(`O cliente pagou menos ${mt(falta)}. Fica descontado na carteira dele. Enviar?`)) return;
   const pk = pacotes.find(x => x.id === o.pacote_id);
-  const mb = gastaCartao(pk) && !['Semanal','Mensal','Diamante','Saldo'].includes(o.categoria) ? Number(pk.megas) : 0;
+  // oferta escrita à mão: os megas vêm do nome
+  const mb = pk ? (gastaCartao(pk) && !['Semanal','Mensal','Diamante','Saldo'].includes(o.categoria) ? Number(pk.megas) : 0) : (!o.pacote_id && o.pacote_nome ? Math.round(megasDe(o)) : 0);
   const cartao = estado === 'enviado' ? await escolherCartao(o, mb) : null;
   if (cartao === undefined) return;
   const { data, error } = await sb.from('pedidos')
@@ -485,6 +490,16 @@ async function tratar(id, estado, fiar){
   if (data.length && cartao) {
     const m = await sb.from('cartao_mov').insert({ cartao_id: cartao, tipo: 'envio', megas: mb, pedido_id: id, por: nome(user.email) });
     if (m.error) alert('Marcado como enviado, mas não foi possível registar no cartão: ' + m.error.message);
+  }
+  if (data.length && !fiar && !carteiraErro && o.pagamento_ref && o.pagamento_valor != null) {
+    const linha = { chave: chaveDe(o), numero: o.numero_cliente, pedido_id: String(id) };
+    if (estado === 'enviado') {
+      const dif = dividido(o) ? 0 : cent(o.pagamento_valor - o.preco);
+      if (dif) await moverCarteira({ ...linha, valor: dif, motivo: dif > 0 ? `Sobrou de ${o.pacote_nome}` : `Faltou em ${o.pacote_nome}` });
+    } else {
+      const valor = dividido(o) ? o.preco : o.pagamento_valor;
+      if (confirm(`Guardar os ${mt(valor)} na carteira do cliente?\n\nOK = guardar (só se o dinheiro entrou).\nCancelar = não guardar.`)) await moverCarteira({ ...linha, valor, motivo: 'Pedido cancelado' });
+    }
   }
   if (data.length && fiar) await novaDivida({ numero: o.numero_cliente, valor: Number(o.preco), descricao: o.pacote_nome, pedido_id: String(id) });
   if (!data.length) alert('Este pedido já foi tratado por outra pessoa.');
@@ -505,11 +520,12 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 function render(){
   const v = $('#view');
   Object.values(charts).forEach(c => c.destroy()); charts = {}; lastSig = curSig();
-  $('.stats').classList.toggle('hidden', ['dash', 'inicio', 'chat', 'fiado'].includes(tab));
+  $('.stats').classList.toggle('hidden', ['dash', 'inicio', 'chat', 'fiado', 'carteira'].includes(tab));
   document.querySelectorAll('#baixo [data-ir]').forEach(b => b.setAttribute('aria-current', b.dataset.ir === tab));
   if (tab === 'inicio') return renderInicio(v);
   if (tab === 'chat') return renderChat(v);
   if (tab === 'fiado') return renderFiado(v);
+  if (tab === 'carteira') return renderCarteira(v);
   if (tab === 'dash') return renderPainel(v);
   if (tab === 'cli') return renderClientes(v);
   if (tab === 'cart') return renderCartoes(v);
@@ -544,12 +560,14 @@ function render(){
         <div class="meta"><b>${esc(o.pacote_nome || 'Pacote não identificado')}</b>${o.categoria ? ' (' + esc(o.categoria) + ')' : ''} · ${mt(o.preco)} · ${pend ? atras(o.criado_em) : quando(o.tratado_em || o.criado_em)}</div>
         ${o.pagamento_ref ? `<div class="meta">${esc(o.pagamento_metodo || '')} · ${mt(o.pagamento_valor)} · ref. <b>${esc(o.pagamento_ref)}</b> · ${esc(o.pagamento_data || '')}</div>` : ''}
         ${o.pagamento_ref && o.confirmado ? '<div class="pago">✓ Pagamento confirmado pelo SMS</div>' : ''}
+        ${pend ? linhaCarteira(o) : ''}
         ${pend && o.alerta ? `<div class="warn">${esc(o.alerta)}</div>` : ''}
         ${pend && SEM_TXUNA.includes(o.categoria) ? '<div class="warn">Confirme que o cliente não tem Txuna Crédito.</div>' : ''}
         ${pend ? '' : `<div class="meta"><span class="tag ${o.estado === 'cancelado' ? 'bad' : ''}">${o.estado === 'enviado' ? 'Enviado' : 'Cancelado'}</span> por ${esc(o.tratado_por || '—')}</div>`}
       </div>
       ${pend ? `<div class="actions">
         <button class="btn ok" data-ok="${o.id}" ${falta ? 'disabled title="Faltam dados do cliente"' : ''}>Enviado</button>
+        <button class="btn ghost small" data-oferta="${esc(o.id)}">📦 ${o.pacote_nome ? 'Mudar oferta' : 'Escolher oferta'}</button>
         ${o.confirmado ? '' : `<button class="btn ghost small" data-fiado="${o.id}" ${falta ? 'disabled' : ''}>Paga depois</button>`}
         <button class="btn ghost small" data-no="${o.id}">Cancelar</button></div>` : ''}
       ${o.estado === 'enviado' && o.mensagem_original === MANUAL && o.tratado_por === nome(user.email) ? `<div class="actions"><button class="btn ghost small" data-anular="${o.id}">Anular</button></div>` : ''}
@@ -559,6 +577,7 @@ function render(){
   }).join('');
   if (L.dataset.h === html) return;
   L.dataset.h = html; L.innerHTML = html;
+  v.querySelectorAll('[data-oferta]').forEach(b => b.onclick = () => escolherOferta(b.dataset.oferta));
   v.querySelectorAll('[data-nr]').forEach(b => b.onclick = () => dialogoNumero(b.dataset.nr));
   v.querySelectorAll('[data-notas]').forEach(b => b.onclick = () => abrirNotas(b.dataset.notas));
   v.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => tratar(b.dataset.ok, 'enviado'));
@@ -1473,6 +1492,101 @@ function carregarMegas(c, depois){
     d.close(); toast(`Carregado: ${mb} MB. Aviso 30 min antes de expirar.`); depois();
   };
   d.showModal(); $('#gQt').focus();
+}
+
+// ----- carteira dos clientes (só a equipa vê) -----
+let carteira = [], carteiraErro = false, carteiraQ = '';
+async function carregarCarteira(){
+  const r = await tudo(() => sb.from('carteira_mov').select('*').order('criado_em').order('id'));
+  carteiraErro = !!r.error; if (!r.error) carteira = r.data;
+}
+const cent = n => Math.round(Number(n) * 100) / 100;
+const soma = l => cent(l.reduce((a, m) => a + Number(m.valor), 0));
+const chaveDe = o => o.cliente_jid || o.numero_cliente;
+const saldoDe = o => soma(carteira.filter(m => m.chave === chaveDe(o) || (o.numero_cliente && m.chave === o.numero_cliente)));
+const dividido = o => /dividido/i.test(o.alerta || '');
+async function moverCarteira(linha){
+  const r = await sb.from('carteira_mov').insert({ ...linha, valor: cent(linha.valor), por: nome(user.email) });
+  if (r.error && r.error.code !== '23505') alert('Atenção: a carteira não foi actualizada. ' + r.error.message);
+  await carregarCarteira();
+  return !r.error;
+}
+// o que o cliente pagou comparado com a oferta, e o que já tem guardado
+function linhaCarteira(o){
+  const s = saldoDe(o), dif = o.pagamento_valor != null && o.pacote_nome && !dividido(o) ? cent(o.pagamento_valor - o.preco) : 0;
+  const partes = [];
+  if (dif) partes.push(`Pagou ${mt(o.pagamento_valor)}, oferta ${mt(o.preco)}: ${dif > 0 ? 'sobra ' + mt(dif) : 'faltam ' + mt(-dif)} (vai para a carteira)`);
+  if (s) partes.push(`💰 Carteira do cliente: <b>${mt(s)}</b>`);
+  return partes.length ? `<div class="meta">${partes.join('<br>')}</div>` : '';
+}
+// escolher (ou corrigir) a oferta antes de confirmar o envio
+function escolherOferta(id){
+  const o = pedidos.find(x => String(x.id) === String(id)); if (!o) return;
+  const ofertas = pacotes.filter(p => p.ativo && p.categoria !== 'Saldo');
+  const pago = o.pagamento_valor ?? o.preco;
+  const perto = o.pacote_id || [...ofertas].sort((a, b) => Math.abs(a.preco - pago) - Math.abs(b.preco - pago))[0]?.id;
+  const d = $('#dlg'); d.oncancel = null;
+  d.innerHTML = `<div class="dlgCampos"><h3 style="margin:0">Que oferta vai enviar?</h3>
+    <p class="hint" style="margin:0">${esc(o.numero_cliente || 'sem número')} · pagou ${mt(pago)}${saldoDe(o) ? ' · carteira ' + mt(saldoDe(o)) : ''}</p>
+    <label for="ofPk">Oferta</label><select id="ofPk">${CATS.filter(k => k !== 'Saldo').map(k => { const l = ofertas.filter(p => (p.categoria || 'Diária') === k); return l.length ? `<optgroup label="${k}">${l.map(p => `<option value="${p.id}" ${String(p.id) === String(perto) ? 'selected' : ''}>${esc(k)} · ${esc(p.nome)} · ${mt(p.preco)}</option>`).join('')}</optgroup>` : ''; }).join('')}<option value="">Outra quantidade (escrever)</option></select>
+    <div id="ofOutra"><label for="ofMb">Quantos MB vai enviar? (1 GB = 1024)</label><input id="ofMb" inputmode="numeric" placeholder="Ex.: 1100">
+      <label for="ofPr">Quanto vale? (MT)</label><input id="ofPr" inputmode="decimal" value="${pago}"></div>
+    <div class="previa" id="ofPrev"></div>
+    <div class="row2"><button class="btn ok" id="ofOk">Guardar oferta</button><button class="btn ghost" id="ofNo">Cancelar</button></div></div>`;
+  const dados = () => {
+    const p = ofertas.find(x => String(x.id) === $('#ofPk').value);
+    if (p) return { pacote_id: p.id, pacote_nome: p.nome, categoria: p.categoria, preco: Number(p.preco), custo: p.custo };
+    const mb = lerMB($('#ofMb').value, 'MB'), preco = Number($('#ofPr').value.replace(',', '.'));
+    return mb && preco > 0 ? { pacote_id: null, pacote_nome: mb % 1024 ? `${mb} MB` : `${mb / 1024}GB`, categoria: null, preco: cent(preco), custo: null } : null;
+  };
+  const previa = () => {
+    $('#ofOutra').classList.toggle('hidden', !!$('#ofPk').value);
+    const n = dados(), dif = n && o.pagamento_valor != null && !dividido(o) ? cent(o.pagamento_valor - n.preco) : 0;
+    $('#ofPrev').textContent = !n ? '' : `${n.pacote_nome} por ${mt(n.preco)}` + (dif > 0 ? ` · sobram ${mt(dif)} para a carteira` : dif < 0 ? ` · faltam ${mt(-dif)} (sai da carteira)` : '');
+  };
+  $('#ofPk').onchange = $('#ofMb').oninput = $('#ofPr').oninput = previa; previa();
+  $('#ofNo').onclick = () => d.close();
+  $('#ofOk').onclick = async () => {
+    const n = dados(); if (!n) return alert('Escreva os MB e o valor.');
+    $('#ofOk').disabled = true;
+    const alerta = (o.alerta || '').split(' · ').filter(a => a && !a.includes('não corresponde') && !a.startsWith('Valor igual')).join(' · ') || null;
+    const r = await sb.from('pedidos').update({ ...n, opcoes: null, alerta }).eq('id', o.id).eq('estado', 'pendente').select();
+    if (r.error) { $('#ofOk').disabled = false; return alert('Erro: ' + r.error.message); }
+    d.close();
+    if (!r.data.length) alert('Este pedido já foi tratado por outra pessoa.');
+    else { await sb.from('log_acoes').insert({ utilizador: nome(user.email), acao: 'Oferta', detalhe: `${n.pacote_nome} (${mt(n.preco)}) para ${o.numero_cliente || 'sem número'}` }); toast('Oferta guardada. Envie os megas e carregue em Enviado.'); }
+    await refresh(); render();
+  };
+  d.showModal();
+}
+function renderCarteira(v){
+  if (carteiraErro) { v.innerHTML = '<div class="empty">Falta executar o carteira.sql no Supabase.</div>'; return; }
+  const grupos = {};
+  carteira.forEach(m => (grupos[m.chave] ||= []).push(m));
+  const lista = Object.entries(grupos).map(([chave, movs]) => ({ chave, movs, saldo: soma(movs), numero: movs.map(m => m.numero).filter(Boolean).pop() || chave,
+    conta: chave.endsWith('@s.whatsapp.net') ? chave.split('@')[0].replace(/^258/, '') : '' }))
+    .filter(x => x.saldo && (!carteiraQ || x.numero.includes(carteiraQ) || x.conta.includes(carteiraQ))).sort((a, b) => b.saldo - a.saldo);
+  const temos = cent(lista.reduce((a, x) => a + Math.max(0, x.saldo), 0)), devem = cent(lista.reduce((a, x) => a - Math.min(0, x.saldo), 0));
+  v.innerHTML = `<h2 class="sec">💰 Carteira dos clientes</h2>
+    <p class="hint">Dinheiro dos clientes connosco: <b>${mt(temos)}</b>${devem ? ` · em falta: <b>${mt(devem)}</b>` : ''}. Só a equipa vê.</p>
+    <div class="filtros"><input id="ctQ" type="search" inputmode="tel" placeholder="Pesquisar número" value="${esc(carteiraQ)}" aria-label="Pesquisar número"><button class="btn small" data-mexer="">➕ Novo</button></div>
+    ${lista.map(x => `<div class="card" style="margin-bottom:10px"><div class="mov"><span><b>${esc(x.numero)}</b>${x.conta && x.conta !== x.numero ? ` <small>(WhatsApp ${esc(x.conta)})</small>` : ''}</span><span><b>${mt(x.saldo)}</b></span></div>
+      <button class="btn small ghost" data-mexer="${esc(x.chave)}">Acrescentar ou retirar</button>
+      <details><summary>Histórico</summary>${x.movs.slice().reverse().map(m => `<div class="mov"><span>${quando(m.criado_em)} · ${esc(m.motivo || '')} · ${esc(m.por || '')}</span><span>${m.valor > 0 ? '+' : ''}${mt(m.valor)}</span></div>`).join('')}</details></div>`).join('') || '<div class="empty">Nenhum cliente com saldo.</div>'}`;
+  $('#ctQ').oninput = e => { carteiraQ = e.target.value.trim(); render(); const i = $('#ctQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  v.querySelectorAll('[data-mexer]').forEach(b => b.onclick = async () => {
+    let chave = b.dataset.mexer, numero = grupos[chave]?.map(m => m.numero).filter(Boolean).pop();
+    if (!chave) {
+      const n = (prompt('Número do cliente:') || '').replace(/\D/g, '').replace(/^258(?=8)/, ''); if (!n) return;
+      if (!/^8[2-7]\d{7}$/.test(n)) return alert('Número inválido.');
+      numero = n; chave = carteira.find(m => m.numero === n)?.chave || n;
+    }
+    const t = prompt('Quanto? Para retirar escreva com sinal menos (ex.: -5):'); if (t === null) return;
+    const valor = cent(t.replace(',', '.'));
+    if (!valor || Math.abs(valor) > 100000) return alert('Valor inválido.');
+    const motivo = (prompt('Motivo (ex.: troco devolvido):') || 'Ajuste').slice(0, 100);
+    if (await moverCarteira({ chave, numero, valor, motivo })) { toast('Carteira actualizada'); render(); }
+  });
 }
 
 // ----- fiado (paga depois) -----
